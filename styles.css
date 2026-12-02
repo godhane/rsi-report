@@ -53,6 +53,23 @@ canvas.spark{width:120px;height:36px}
 .progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:110px;flex:1}
 .progress i{display:block;height:100%;background:var(--accent)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:16px;color:var(--muted);font-size:14px;line-height:1.7}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:18px}
+.intro h2{font-size:17px;margin:0 0 8px}
+.intro p{font-size:14px;line-height:1.8;margin:0}
+.intro a{color:var(--accent)}
+.seo-snapshot{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:18px}
+.seo-snapshot h2{font-size:17px;margin:0 0 8px}
+.seo-snapshot h3{font-size:15px;margin:18px 0 6px}
+.seo-snapshot p{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 8px}
+.seo-snapshot table{width:100%;border-collapse:collapse;font-size:13px}
+.seo-snapshot th,.seo-snapshot td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+.seo-snapshot td.num,.seo-snapshot th.num{text-align:right}
+.article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-top:18px}
+.article h2{font-size:18px;margin:22px 0 8px}
+.article h2:first-child{margin-top:0}
+.article p,.article li{font-size:14px;line-height:1.85}
+.article ul{padding-left:20px}
+.article a{color:var(--accent)}
 footer{margin-top:36px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 footer h3{margin:0 0 8px;font-size:15px}
 footer li{font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:4px}

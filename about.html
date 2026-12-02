@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>このサイトについて・RSIの解説 | RSIレポート</title>
+<meta name="description" content="RSIレポートのスクリーニング手法、RSI(14)の解説、リスクバッジとチャート形状バッジの判定方法、データ出典、免責事項、運営者情報、プライバシーポリシー。">
+<link rel="canonical" href="https://godhane.github.io/rsi-report/about.html">
+<meta property="og:title" content="このサイトについて・RSIの解説 | RSIレポート">
+<meta property="og:description" content="RSIレポートのスクリーニング手法、RSI(14)の解説、リスクバッジとチャート形状バッジの判定方法、データ出典、免責事項、運営者情報、プライバシーポリシー。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://godhane.github.io/rsi-report/about.html">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261202-2">
+</head>
+<body>
+<header class="site-header">
+  <h1>RSIレポート</h1>
+  <p class="sub">このサイトについて・RSIの解説</p>
+  <p class="meta"><a href="index.html">トップページ（本日のレポート）へ戻る</a></p>
+</header>
+
+<main>
+  <article class="article">
+    <h2>RSIとは何か</h2>
+    <p>RSI（Relative Strength Index、相対力指数）は、一定期間の値上がり幅と値下がり幅の比率から、買われすぎ・売られすぎを測るテクニカル指標です。本サイトでは一般的な14日間のRSI（RSI(14)）を使っています。計算の考え方は、直近14日間の上昇幅の合計と下落幅の合計を比べ、「上昇幅の合計 ÷（上昇幅の合計＋下落幅の合計）× 100」で表すもので、値は0〜100の範囲に収まります。値が小さいほど、その期間に下落が優勢だったことを意味します。</p>
+    <p>一般的には、RSIが70以上で「買われすぎ」、30以下で「売られすぎ」とされます。本サイトではさらに厳しい基準として、RSIが20以下の銘柄だけを抽出しています。</p>
+    <p>RSIは逆張りの判断材料として使われることが多い指標ですが、注意点もあります。RSIが低いことは「下がった」という事実を示すだけで、「ここから上がる」ことを保証しません。業績悪化や経営問題などを理由に下がり続けている銘柄も多く含まれます。そのため本サイトでは、RSIの低さだけでなく、財務面のリスクやチャートの形状も併せて確認できるようにしています。</p>
+
+    <h2>スクリーニング手法</h2>
+    <p>対象は日本株（東京証券取引所など国内市場）で、TradingView Scanner の日足RSI(14)を使い、RSIが20以下の銘柄を抽出しています。更新は平日の18:00（JST、東京市場の引け後）に自動で行われ、その日の終値ベースのデータに置き換わります。抽出結果は RSI 10以下／10〜15／15〜20 の3つの帯に分けて表示しています。</p>
+
+    <h2>リスクバッジの判定方法</h2>
+    <p>リスクバッジは、財務指標（純利益・ROE・負債比率・流動比率・EPS・時価総額）と、JPX（日本取引所グループ）の監理銘柄リストをもとに、あらかじめ決めたルールで機械的に判定しています。ニュースや決算説明の内容といった定性情報は含みません。</p>
+    <ul>
+      <li><strong>廃止・存続リスク</strong>：JPXの監理銘柄に指定されている銘柄、または大幅な赤字・極端に低いROE・高い負債比率が重なった銘柄。</li>
+      <li><strong>決算・財務に悪材料</strong>：赤字で、ROEの大幅なマイナス・高い負債比率・大きな1株損失のいずれかが重なった銘柄。</li>
+      <li><strong>財務注意</strong>：赤字、負債比率が高い、流動比率が1倍未満、時価総額が小さい、のいずれかに該当する銘柄。</li>
+      <li><strong>大きな赤旗なし</strong>：上記のいずれにも該当しなかった銘柄（このスクリーニングで大きな赤旗が検出されなかったという意味で、安全性を保証するものではありません）。</li>
+    </ul>
+
+    <h2>チャート形状バッジの定義</h2>
+    <p>チャート形状は、日足終値の推移から機械的に判定しています。定義は次の通りです。急落＝直近5日で8%以上下落／底打ち反発＝直近20日安値から5%以上戻し／戻り基調＝20日で3%以上上昇／下げ止まり＝20日で5%以上下落したが直近5日は±2%以内／もみ合い＝20日・5日とも±3%以内／下げ継続＝上記以外の下げ。</p>
+
+    <h2>その後上昇・急騰銘柄の追跡方法</h2>
+    <p>過去のレポートでRSI 20以下だった銘柄は、掲載期間中の最安値の終値（底値）の日から2週間（14日間）追跡されます。底から5%以上切り返した銘柄は、底値の日付・価格、当時のRSI、期間中の最高値、最大上昇率とともに「その後上昇・急騰銘柄」として記録します。5%に届かなかった銘柄は記録されません。</p>
+
+    <h2>データ出典と既知の制限</h2>
+    <p>データ出典は、TradingView Scanner（RSI・財務指標）と Yahoo Finance（価格履歴）です。既知の制限として、名古屋証券取引所の単独上場銘柄など一部銘柄は価格履歴データを取得できず、チャート・形状バッジが表示されません（その場合は「データなし」と表示します）。また、データは各提供元の配信タイミングに依存するため、取引所の公式データと差異が生じる場合があります。</p>
+
+    <h2>免責事項</h2>
+    <p>本サイトは情報提供のみを目的としたものであり、特定銘柄の売買を推奨するものではなく、投資助言を行うものでもありません。掲載データの正確性・完全性を保証するものではありません。投資判断はご自身の責任でお願いします。本サイトの情報を利用して生じたいかなる損害についても、運営者は責任を負いません。</p>
+
+    <h2>運営者情報</h2>
+    <p>サイト名：RSIレポート／運営：godhane。連絡は GitHub リポジトリ <a href="https://github.com/godhane/rsi-report">godhane/rsi-report</a> 経由でお願いします。</p>
+
+    <h2>プライバシーポリシー</h2>
+    <p>本サイトは、現時点ではアクセス解析ツール、Cookie、広告配信を使用していません。そのため、閲覧者の個人情報を収集することはありません。将来、広告配信などを導入する場合は、本ページを改定してその旨を明示します。</p>
+
+    <p><a href="index.html">トップページ（本日のレポート）へ戻る</a></p>
+  </article>
+</main>
+</body>
+</html>
