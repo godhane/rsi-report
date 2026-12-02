@@ -5,6 +5,16 @@ on:
     # 平日 09:00 UTC = 18:00 JST (東京市場の引け後)
     - cron: "0 9 * * 1-5"
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    # コード類が変わったときだけ自動デプロイする。
+    # data/*.json は対象外なので、18:00の自動更新コミットでは再実行されない。
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "scripts/**"
+      - ".github/workflows/**"
 
 permissions:
   contents: write
