@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSIレポート | RSIが低い日本株の毎日スクリーニング</title>
+<meta name="description" content="日本株の日足RSI(14)が20以下の銘柄を毎日抽出。リスク判定・チャート形状バッジ・日足/週足チャート・その後の上昇追跡つき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <h1>RSIレポート</h1>
+  <p class="sub">日本株・日足RSI(14) が <strong>20以下</strong> の銘柄を毎日スクリーニング</p>
+  <p class="meta" id="meta">読み込み中…</p>
+</header>
+
+<main>
+  <section id="bands"></section>
+
+  <section class="rebound">
+    <h2>その後上昇・急騰銘柄</h2>
+    <p class="note">過去のレポートでRSI 20以下だった銘柄を、底値（掲載期間中の最安値の終値）の日から2週間（14日間）追跡し、底から5%以上切り返した銘柄を記録します。</p>
+    <div id="rebounds"></div>
+  </section>
+
+  <footer>
+    <h3>判定基準について</h3>
+    <ul>
+      <li><strong>リスクバッジ</strong>：財務指標（純利益・ROE・負債比率・流動比率・時価総額）とJPX監理銘柄リストからルールベースで機械的に判定しています。ニュース等の定性情報は含みません。</li>
+      <li><strong>チャート形状</strong>：日足終値から機械的に判定。急落＝直近5日で8%以上下落／底打ち反発＝直近20日安値から5%以上戻し／戻り基調＝20日で3%以上上昇／下げ止まり＝20日で5%以上下落したが直近5日は±2%以内／もみ合い＝20日・5日とも±3%以内／下げ継続＝上記以外の下げ。</li>
+      <li>名古屋証券取引所の単独上場銘柄など、一部銘柄は価格履歴データを取得できず、チャート・形状が表示されません（その場合は「データなし」と表示します）。</li>
+      <li>本サイトは情報提供のみを目的とし、特定銘柄の売買を推奨するものではありません。投資判断はご自身の責任でお願いします。</li>
+      <li>データ出典：TradingView Scanner（RSI・財務）、Yahoo Finance（価格履歴）。毎日18:00（JST）頃に自動更新されます。</li>
+    </ul>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
