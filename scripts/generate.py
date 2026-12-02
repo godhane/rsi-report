@@ -12,6 +12,7 @@ RSIレポート (公開版) データ生成スクリプト
 標準ライブラリのみ使用 (urllib)。プロキシ環境変数 (http_proxy/https_proxy) は
 urllib が自動で拾うため、ローカルでも GitHub Actions でもそのまま動く。
 """
+import html
 import json
 import os
 import sys
@@ -23,6 +24,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
 OUT_PATH = os.path.join(DATA_DIR, "data.json")
+INDEX_PATH = os.path.join(ROOT, "index.html")
+SITEMAP_PATH = os.path.join(ROOT, "sitemap.xml")
+SITE_URL = "https://godhane.github.io/rsi-report/"
 
 JST = timezone(timedelta(hours=9))
 UA = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
@@ -226,6 +230,100 @@ def compute_rebounds(history, daily_by_code, today):
     return tracks, len(by_code)
 
 
+# ---------------------------------------------------------------------------
+# SEO: sitemap.xml 生成と index.html への静的スナップショット埋め込み
+# (JSを実行しない検索/AIクローラーでも銘柄一覧を読めるようにする)
+# ---------------------------------------------------------------------------
+BAND_TITLES = [("<=10", "RSI 10以下"), ("10-15", "RSI 10〜15"), ("15-20", "RSI 15〜20")]
+SNAPSHOT_START = "<!-- SEO_SNAPSHOT_START -->"
+SNAPSHOT_END = "<!-- SEO_SNAPSHOT_END -->"
+
+
+def write_sitemap(report_date):
+    rows = [
+        (SITE_URL, report_date, "daily", "1.0"),
+        (SITE_URL + "about.html", report_date, "monthly", "0.6"),
+    ]
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, lastmod, freq, prio in rows:
+        lines.append("  <url>")
+        lines.append(f"    <loc>{loc}</loc>")
+        lines.append(f"    <lastmod>{lastmod}</lastmod>")
+        lines.append(f"    <changefreq>{freq}</changefreq>")
+        lines.append(f"    <priority>{prio}</priority>")
+        lines.append("  </url>")
+    lines.append("</urlset>")
+    with open(SITEMAP_PATH, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"  sitemap.xml を生成 (lastmod={report_date})")
+
+
+def _fmt_num(v, digits=0):
+    if v is None:
+        return "-"
+    return f"{v:,.{digits}f}"
+
+
+def update_seo_snapshot(stocks, report_date, generated_at):
+    if not os.path.exists(INDEX_PATH):
+        print("  [warn] index.html がないためスナップショットをスキップ", file=sys.stderr)
+        return
+    with open(INDEX_PATH, encoding="utf-8") as f:
+        page = f.read()
+    if SNAPSHOT_START not in page or SNAPSHOT_END not in page:
+        print("  [warn] スナップショットのマーカーがないためスキップ", file=sys.stderr)
+        return
+
+    by_band = {k: [] for k, _ in BAND_TITLES}
+    for st in stocks:
+        by_band.setdefault(st["band"], []).append(st)
+    summary = "／".join(f"{title} {len(by_band.get(key, []))}銘柄" for key, title in BAND_TITLES)
+
+    parts = ['<section class="seo-snapshot">']
+    parts.append(f"<h2>{report_date} のレポート（RSI 20以下 全{len(stocks)}銘柄）</h2>")
+    gen_str = generated_at.replace("T", " ")[:16]
+    parts.append(f"<p>生成時刻: {gen_str}（JST）。{html.escape(summary)}。"
+                 "リスクバッジは財務指標とJPX監理銘柄リストによるルールベース判定、"
+                 "形状バッジは日足終値からの機械判定です。</p>")
+    for key, title in BAND_TITLES:
+        rows = by_band.get(key, [])
+        if not rows:
+            continue
+        parts.append(f"<h3>{html.escape(title)}（{len(rows)}銘柄）</h3>")
+        parts.append("<table><thead><tr>"
+                     "<th>コード</th><th>銘柄名</th><th class=\"num\">RSI</th>"
+                     "<th class=\"num\">終値（円）</th><th class=\"num\">前日比（%）</th>"
+                     "<th class=\"num\">出来高</th><th>リスク</th><th>形状</th>"
+                     "</tr></thead><tbody>")
+        for st in rows:
+            chg = st.get("change")
+            chg_str = f"{chg:+.2f}" if chg is not None else "-"
+            risk_label = (st.get("risk") or {}).get("label") or "-"
+            shape_label = (st.get("shape") or {}).get("label") or "データなし"
+            parts.append(
+                "<tr>"
+                f"<td>{html.escape(str(st['code']))}</td>"
+                f"<td>{html.escape(str(st['name']))}</td>"
+                f"<td class=\"num\">{_fmt_num(st.get('rsi'), 1)}</td>"
+                f"<td class=\"num\">{_fmt_num(st.get('close'))}</td>"
+                f"<td class=\"num\">{chg_str}</td>"
+                f"<td class=\"num\">{_fmt_num(st.get('volume'))}</td>"
+                f"<td>{html.escape(risk_label)}</td>"
+                f"<td>{html.escape(shape_label)}</td>"
+                "</tr>")
+        parts.append("</tbody></table>")
+    parts.append("</section>")
+    snapshot = "\n    ".join(parts)
+
+    head, rest = page.split(SNAPSHOT_START, 1)
+    _, tail = rest.split(SNAPSHOT_END, 1)
+    new_page = head + SNAPSHOT_START + "\n    " + snapshot + "\n    " + SNAPSHOT_END + tail
+    with open(INDEX_PATH, "w", encoding="utf-8") as f:
+        f.write(new_page)
+    print(f"  index.html にSEOスナップショットを埋め込み ({len(stocks)}銘柄)")
+
+
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     print("スクリーニング取得中...")
@@ -289,6 +387,8 @@ def main():
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    write_sitemap(report_date)
+    update_seo_snapshot(stocks, report_date, out["generated_at"])
     print(f"完了: data.json ({len(stocks)}銘柄, 反発記録 {len(rebounds)}件, 追跡中 {tracking_count}銘柄, report_date={report_date})")
 
 
