@@ -17,7 +17,25 @@ function fmtChange(c) {
   return `<span class="change ${cls}">${sign}${c.toFixed(2)}%</span>`;
 }
 
-function drawChart(canvas, points, volumes) {
+function fmtPrice(v) {
+  return v.toLocaleString("ja-JP", { maximumFractionDigits: 1 });
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  if (m <= 1) return p;
+  if (m <= 2) return 2 * p;
+  if (m <= 2.5) return 2.5 * p;
+  if (m <= 5) return 5 * p;
+  return 10 * p;
+}
+function fmtDateTick(iso, kind, isFirst) {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (kind === "weekly") return `${y}/${m}`;
+  return isFirst ? `${y}/${m}/${d}` : `${m}/${d}`;
+}
+
+function drawChart(canvas, points, volumes, kind) {
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || points.length < 2) return;
@@ -28,30 +46,96 @@ function drawChart(canvas, points, volumes) {
   const min = Math.min(...closes), max = Math.max(...closes);
   const pad = (max - min) * 0.08 || 1;
   const lo = min - pad, hi = max + pad;
-  const volH = volumes ? h * 0.18 : 0;
-  const priceH = h - volH - 8;
-  const X = i => (i / (closes.length - 1)) * (w - 8) + 4;
-  const Y = v => 4 + (1 - (v - lo) / (hi - lo)) * priceH;
-  // volume bars
+
+  // --- layout: Y labels on the left, date labels along the bottom ---
+  const axisFont = "10px 'Noto Sans Mono',monospace";
+  ctx.font = axisFont;
+  const yStep = niceStep((hi - lo) / 4);
+  const yTicks = [];
+  for (let v = Math.ceil(lo / yStep) * yStep; v <= hi; v += yStep) yTicks.push(v);
+  if (!yTicks.length) yTicks.push(lo, hi);
+  const yLabelW = Math.max(...yTicks.map(v => ctx.measureText(fmtPrice(v)).width));
+  const padL = Math.ceil(yLabelW) + 8;   // room for price labels (never clipped)
+  const padR = 6;
+  const padT = 6;
+  const xAxisH = 18;                      // room for date labels
+  const plotW = w - padL - padR;
+  const plotH = h - padT - xAxisH;
+  const volH = volumes ? Math.round(plotH * 0.18) : 0;
+  const priceH = plotH - volH;
+  const plotBottom = padT + plotH;
+  const X = i => padL + (i / (closes.length - 1)) * plotW;
+  const Y = v => padT + (1 - (v - lo) / (hi - lo)) * priceH;
+
+  // --- X ticks: ~5-6 evenly spaced points, first and last included ---
+  const target = w < 480 ? 5 : 6;
+  const tickCount = Math.min(target, closes.length);
+  const xIdx = [];
+  for (let k = 0; k < tickCount; k++) {
+    const i = Math.round(k * (closes.length - 1) / (tickCount - 1));
+    if (!xIdx.length || xIdx[xIdx.length - 1] !== i) xIdx.push(i);
+  }
+
+  // --- gridlines (behind everything) ---
+  ctx.lineWidth = 1;
+  // horizontal gridlines + price labels
+  ctx.strokeStyle = "#e3e9f1";
+  ctx.fillStyle = "#5b6b82";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yTicks) {
+    const y = Math.round(Y(v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.fillText(fmtPrice(v), padL - 5, Y(v));
+  }
+  // vertical gridlines aligned with the date ticks
+  ctx.strokeStyle = "#e9eef5";
+  for (const i of xIdx) {
+    const x = Math.round(X(i)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, plotBottom); ctx.stroke();
+  }
+  // baseline under the plot
+  ctx.strokeStyle = "#c9d3e0";
+  ctx.beginPath();
+  ctx.moveTo(padL, plotBottom + 0.5); ctx.lineTo(padL + plotW, plotBottom + 0.5);
+  ctx.stroke();
+
+  // --- volume bars ---
   if (volumes) {
     const vmax = Math.max(...volumes.map(v => v || 0), 1);
     ctx.fillStyle = "rgba(37,99,235,.35)";
-    const bw = Math.max(1, (w - 8) / closes.length - 1);
+    const bw = Math.max(1, plotW / closes.length - 1);
     volumes.forEach((v, i) => {
       if (!v) return;
       const bh = (v / vmax) * volH;
-      ctx.fillRect(X(i) - bw / 2, h - bh, bw, bh);
+      ctx.fillRect(X(i) - bw / 2, plotBottom - bh, bw, bh);
     });
   }
-  // price line
+
+  // --- price line + light area fill ---
   const rising = closes[closes.length - 1] >= closes[0];
-  ctx.strokeStyle = rising ? "#059669" : "#dc2626";
-  ctx.lineWidth = 1.8; ctx.beginPath();
+  const lineColor = rising ? "#059669" : "#dc2626";
+  ctx.beginPath();
   closes.forEach((c, i) => { i ? ctx.lineTo(X(i), Y(c)) : ctx.moveTo(X(i), Y(c)); });
-  ctx.stroke();
-  ctx.fillStyle = "#5b6b82"; ctx.font = "11px 'Noto Sans Mono',monospace";
-  ctx.fillText(max.toLocaleString("ja-JP"), 6, 14);
-  ctx.fillText(min.toLocaleString("ja-JP"), 6, priceH);
+  ctx.strokeStyle = lineColor; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.lineTo(X(closes.length - 1), padT + priceH);
+  ctx.lineTo(X(0), padT + priceH);
+  ctx.closePath();
+  ctx.fillStyle = rising ? "rgba(5,150,105,.08)" : "rgba(220,38,38,.08)";
+  ctx.fill();
+
+  // --- date labels (clamped so they never clip at the edges) ---
+  ctx.fillStyle = "#5b6b82";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  let prevLabel = "";
+  xIdx.forEach((i, k) => {
+    const label = fmtDateTick(points[i][0], kind, k === 0);
+    if (label === prevLabel) return; // avoid duplicate labels (weekly)
+    prevLabel = label;
+    const tw = ctx.measureText(label).width;
+    let x = X(i) - tw / 2;
+    x = Math.max(0, Math.min(x, w - tw));
+    ctx.fillText(label, x, plotBottom + 4);
+  });
 }
 
 function drawSpark(canvas, values) {
@@ -129,11 +213,11 @@ function setupChart(el, s) {
   const stats = el.querySelector(".stats");
   const show = (kind) => {
     if (kind === "daily") {
-      drawChart(canvas, s.daily, s.daily.map(p => p[2]));
+      drawChart(canvas, s.daily, s.daily.map(p => p[2]), "daily");
       const f = s.daily[0], l = s.daily[s.daily.length - 1];
       stats.textContent = `${f[0]} 〜 ${l[0]} ／ 期間騰落 ${(((l[1] / f[1]) - 1) * 100).toFixed(2)}%`;
     } else {
-      drawChart(canvas, s.weekly, null);
+      drawChart(canvas, s.weekly, null, "weekly");
       const f = s.weekly[0], l = s.weekly[s.weekly.length - 1];
       stats.textContent = s.weekly.length > 1 ? `${f[0]} 〜 ${l[0]} ／ 期間騰落 ${(((l[1] / f[1]) - 1) * 100).toFixed(2)}%` : "週足データなし";
     }
