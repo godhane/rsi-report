@@ -251,6 +251,36 @@ def compute_rebounds(history, daily_by_code, today):
     return tracks, len(by_code)
 
 
+def attach_rebound_series(rebounds, stocks):
+    """リバウンド銘柄に日足/週足チャート用の価格履歴 (series) を付ける。
+
+    対象は rebounds に載る銘柄のみ (追跡中の全銘柄には広げない)。
+    当日のスクリーニングに含まれる銘柄は取得済みの series を再利用し、
+    それ以外は Yahoo Finance から取得する。履歴が取れない銘柄
+    (名証単独上場など) には series を付けず、フロント側で
+    「データなし」と表示させる。
+    形式はメイン銘柄と同じ: daily=[date, close, volume] / weekly=[date, close]。
+    """
+    by_code = {st["code"]: st for st in stocks}
+    for r in rebounds:
+        code = r["code"]
+        st = by_code.get(code)
+        if st and st.get("daily"):
+            r["daily"] = st["daily"]
+            r["weekly"] = st.get("weekly") or []
+            continue
+        daily_full = fetch_history(code, "1y", "1d")
+        time.sleep(0.1)
+        weekly_full = fetch_history(code, "2y", "1wk")
+        time.sleep(0.1)
+        if len(daily_full) > 1:
+            r["daily"] = [[d, c, v] for d, c, v in daily_full[-130:]]
+            r["weekly"] = [[d, c] for d, c, _ in weekly_full[-104:]]
+            print(f"  リバウンド {code} {r['name']}: daily={len(r['daily'])} weekly={len(r['weekly'])}")
+        else:
+            print(f"  [warn] リバウンド銘柄 {code} {r['name']} の価格履歴を取得できませんでした", file=sys.stderr)
+
+
 # ---------------------------------------------------------------------------
 # SEO: sitemap.xml 生成と index.html への静的スナップショット埋め込み
 # (JSを実行しない検索/AIクローラーでも銘柄一覧を読めるようにする)
@@ -531,6 +561,7 @@ def main():
         json.dump(history, f, ensure_ascii=False, indent=1)
 
     rebounds, tracking_count = compute_rebounds(history, daily_by_code, today)
+    attach_rebound_series(rebounds, stocks)
 
     out = {
         "generated_at": datetime.now(JST).isoformat(timespec="seconds"),
