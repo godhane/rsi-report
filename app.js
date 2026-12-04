@@ -1,9 +1,9 @@
 "use strict";
 
 const BANDS = [
-  { key: "<=10", title: "RSI 10以下" },
-  { key: "10-15", title: "RSI 10〜15" },
-  { key: "15-20", title: "RSI 15〜20" },
+  { key: "<=10", title: "RSI 10以下", id: "band-le10" },
+  { key: "10-15", title: "RSI 10〜15", id: "band-10-15" },
+  { key: "15-20", title: "RSI 15〜20", id: "band-15-20" },
 ];
 
 function fmtVol(v) {
@@ -174,6 +174,7 @@ function render(data) {
     if (!list.length) continue;
     const sec = document.createElement("section");
     sec.className = "band";
+    sec.id = band.id;
     sec.innerHTML = `<h2>${band.title} <span class="count">${list.length}銘柄</span></h2>`;
     for (const s of list) {
       const el = document.createElement("div");
@@ -227,6 +228,13 @@ function setupChart(el, s) {
   requestAnimationFrame(() => show("daily"));
 }
 
+function reboundDetail(r) {
+  if (r.daily && r.daily.length > 1) {
+    return `<div class="tabs"><button class="tab active" data-t="daily">日足（約6か月）</button><button class="tab" data-t="weekly">週足（約2年）</button></div><canvas class="chart"></canvas><p class="stats mono"></p>`;
+  }
+  return `<p class="nodata">この銘柄はチャートデータを取得できませんでした。</p>`;
+}
+
 function renderRebounds(data) {
   const box = document.getElementById("rebounds");
   if (!data.rebounds || !data.rebounds.length) {
@@ -235,15 +243,29 @@ function renderRebounds(data) {
   }
   box.innerHTML = "";
   for (const r of data.rebounds) {
+    if (!r.weekly) r.weekly = [];
     const el = document.createElement("div");
     el.className = "rebound-item";
     el.innerHTML = `
-      <span class="code">${r.code}</span><span class="name">${r.name}</span>
-      <span class="rise">+${r.max_rise_pct}%</span>
-      <span class="mono">底 ${r.bottom_date} ${r.bottom_close.toLocaleString("ja-JP")}円 (RSI ${r.bottom_rsi}) → 最高 ${r.peak_close.toLocaleString("ja-JP")}円</span>
-      <span class="mono">現在 ${r.latest_change_pct}% ／ ${r.days_recorded}営業日記録 ／ ${r.status}</span>
-      <canvas class="spark"></canvas>
-      <div class="progress"><i style="width:${r.progress_pct}%"></i></div>`;
+      <button class="stock-row rebound-row" aria-expanded="false">
+        <span class="code">${r.code}</span>
+        <span class="name">${r.name}</span>
+        <span class="rise">+${r.max_rise_pct}%</span>
+        <span class="mono">底 ${r.bottom_date} ${r.bottom_close.toLocaleString("ja-JP")}円 (RSI ${r.bottom_rsi}) → 最高 ${r.peak_close.toLocaleString("ja-JP")}円</span>
+        <span class="mono">現在 ${r.latest_change_pct}% ／ ${r.days_recorded}営業日記録 ／ ${r.status}</span>
+        <canvas class="spark"></canvas>
+        <span class="caret">▾</span>
+      </button>
+      <div class="rebound-progress"><div class="progress"><i style="width:${r.progress_pct}%"></i></div></div>
+      <div class="detail">${reboundDetail(r)}</div>`;
+    const row = el.querySelector(".rebound-row");
+    const detail = el.querySelector(".detail");
+    row.addEventListener("click", () => {
+      const open = detail.classList.toggle("open");
+      row.setAttribute("aria-expanded", open);
+      el.querySelector(".caret").textContent = open ? "▴" : "▾";
+      if (open) setupChart(el, r);
+    });
     box.appendChild(el);
     requestAnimationFrame(() => drawSpark(el.querySelector("canvas.spark"), r.spark));
   }

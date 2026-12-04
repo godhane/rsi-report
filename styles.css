@@ -48,9 +48,10 @@ canvas.spark{width:120px;height:36px}
 .rebound{margin-top:36px}
 .rebound h2{font-size:20px}
 .note{color:var(--muted);font-size:13px;line-height:1.7}
-.rebound-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rebound-item{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
 .rebound-item .rise{color:var(--up);font-weight:700;font-family:"Noto Sans Mono",monospace;font-size:17px}
-.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:110px;flex:1}
+.rebound-progress{padding:2px 14px 12px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:110px}
 .progress i{display:block;height:100%;background:var(--accent)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:16px;color:var(--muted);font-size:14px;line-height:1.7}
 .intro{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:18px}
@@ -73,4 +74,10 @@ canvas.spark{width:120px;height:36px}
 footer{margin-top:36px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 footer h3{margin:0 0 8px;font-size:15px}
 footer li{font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:4px}
-@media (max-width:600px){ .vol{display:none} canvas.chart{height:180px} }
+html{scroll-behavior:smooth}
+.site-header{position:relative}
+.site-nav{position:absolute;top:30px;right:16px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.site-nav a{font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.site-nav a:hover{color:var(--accent);border-color:var(--accent)}
+.band,.rebound{scroll-margin-top:12px}
+@media (max-width:600px){ .vol{display:none} canvas.chart{height:180px} .site-nav{position:static;max-width:none;justify-content:flex-start;margin-bottom:10px} }
