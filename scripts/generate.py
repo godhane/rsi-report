@@ -27,6 +27,27 @@ OUT_PATH = os.path.join(DATA_DIR, "data.json")
 INDEX_PATH = os.path.join(ROOT, "index.html")
 SITEMAP_PATH = os.path.join(ROOT, "sitemap.xml")
 SITE_URL = "https://godhane.github.io/rsi-report/"
+REPORT_DIR = os.path.join(ROOT, "report")
+ARCHIVES_PATH = os.path.join(DATA_DIR, "archives.json")
+
+# Google Analytics 4 の測定ID (例: "G-XXXXXXXXXX")。空文字なら GA は無効。
+# ID を取得したらここに入れて再実行すれば、全ページに計測タグが入る。
+GA_ID = "G-H7MF8HDYBN"
+
+
+def ga_snippet():
+    """GA_ID が設定されていれば gtag.js スニペット、なければ空文字を返す。"""
+    if not GA_ID:
+        return ""
+    return (
+        f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>\n'
+        "<script>\n"
+        "window.dataLayer = window.dataLayer || [];\n"
+        "function gtag(){dataLayer.push(arguments);}\n"
+        "gtag('js', new Date());\n"
+        f"gtag('config', '{GA_ID}');\n"
+        "</script>"
+    )
 
 JST = timezone(timedelta(hours=9))
 UA = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
@@ -243,7 +264,11 @@ def write_sitemap(report_date):
     rows = [
         (SITE_URL, report_date, "daily", "1.0"),
         (SITE_URL + "about.html", report_date, "monthly", "0.6"),
+        (SITE_URL + "report/", report_date, "daily", "0.7"),
     ]
+    for entry in load_archives():
+        d = entry["date"]
+        rows.append((SITE_URL + f"report/{d}.html", d, "monthly", "0.5"))
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for loc, lastmod, freq, prio in rows:
@@ -265,27 +290,13 @@ def _fmt_num(v, digits=0):
     return f"{v:,.{digits}f}"
 
 
-def update_seo_snapshot(stocks, report_date, generated_at):
-    if not os.path.exists(INDEX_PATH):
-        print("  [warn] index.html がないためスナップショットをスキップ", file=sys.stderr)
-        return
-    with open(INDEX_PATH, encoding="utf-8") as f:
-        page = f.read()
-    if SNAPSHOT_START not in page or SNAPSHOT_END not in page:
-        print("  [warn] スナップショットのマーカーがないためスキップ", file=sys.stderr)
-        return
-
+def _band_tables_html(stocks):
+    """帯ごとの銘柄表 (HTML断片のリスト) を返す。SEOスナップショットと
+    アーカイブページで共用する。"""
     by_band = {k: [] for k, _ in BAND_TITLES}
     for st in stocks:
         by_band.setdefault(st["band"], []).append(st)
-    summary = "／".join(f"{title} {len(by_band.get(key, []))}銘柄" for key, title in BAND_TITLES)
-
-    parts = ['<section class="seo-snapshot">']
-    parts.append(f"<h2>{report_date} のレポート（RSI 20以下 全{len(stocks)}銘柄）</h2>")
-    gen_str = generated_at.replace("T", " ")[:16]
-    parts.append(f"<p>生成時刻: {gen_str}（JST）。{html.escape(summary)}。"
-                 "リスクバッジは財務指標とJPX監理銘柄リストによるルールベース判定、"
-                 "形状バッジは日足終値からの機械判定です。</p>")
+    parts = []
     for key, title in BAND_TITLES:
         rows = by_band.get(key, [])
         if not rows:
@@ -313,6 +324,31 @@ def update_seo_snapshot(stocks, report_date, generated_at):
                 f"<td>{html.escape(shape_label)}</td>"
                 "</tr>")
         parts.append("</tbody></table>")
+    return parts
+
+
+def update_seo_snapshot(stocks, report_date, generated_at):
+    if not os.path.exists(INDEX_PATH):
+        print("  [warn] index.html がないためスナップショットをスキップ", file=sys.stderr)
+        return
+    with open(INDEX_PATH, encoding="utf-8") as f:
+        page = f.read()
+    if SNAPSHOT_START not in page or SNAPSHOT_END not in page:
+        print("  [warn] スナップショットのマーカーがないためスキップ", file=sys.stderr)
+        return
+
+    by_band = {k: [] for k, _ in BAND_TITLES}
+    for st in stocks:
+        by_band.setdefault(st["band"], []).append(st)
+    summary = "／".join(f"{title} {len(by_band.get(key, []))}銘柄" for key, title in BAND_TITLES)
+
+    parts = ['<section class="seo-snapshot">']
+    parts.append(f"<h2>{report_date} のレポート（RSI 20以下 全{len(stocks)}銘柄）</h2>")
+    gen_str = generated_at.replace("T", " ")[:16]
+    parts.append(f"<p>生成時刻: {gen_str}（JST）。{html.escape(summary)}。"
+                 "リスクバッジは財務指標とJPX監理銘柄リストによるルールベース判定、"
+                 "形状バッジは日足終値からの機械判定です。</p>")
+    parts.extend(_band_tables_html(stocks))
     parts.append("</section>")
     snapshot = "\n    ".join(parts)
 
@@ -322,6 +358,125 @@ def update_seo_snapshot(stocks, report_date, generated_at):
     with open(INDEX_PATH, "w", encoding="utf-8") as f:
         f.write(new_page)
     print(f"  index.html にSEOスナップショットを埋め込み ({len(stocks)}銘柄)")
+
+
+# ---------------------------------------------------------------------------
+# 日別アーカイブページ (report/<date>.html と report/index.html)
+# 過去レポートを静的ページとして蓄積し、検索/AIクローラーの入口を増やす。
+# ---------------------------------------------------------------------------
+def _jp_date(iso):
+    d = date.fromisoformat(iso)
+    return f"{d.year}年{d.month}月{d.day}日"
+
+
+def _page_head(title, description, canonical):
+    """アーカイブ系ページ共通の <head>。ga_snippet() は空なら何も出ない。"""
+    ga = ga_snippet()
+    ga_block = ga + "\n" if ga else ""
+    return f"""<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(description)}">
+<link rel="canonical" href="{canonical}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+{ga_block}</head>"""
+
+
+def write_archive_page(report_date, stocks):
+    os.makedirs(REPORT_DIR, exist_ok=True)
+    jp = _jp_date(report_date)
+    title = f"{jp}のRSIレポート | RSI(14)20以下の日本株一覧"
+    desc = (f"{jp}のRSIレポート。日本株の日足RSI(14)が20以下の銘柄 全{len(stocks)}銘柄を、"
+            "リスクバッジ・チャート形状バッジつきで掲載するアーカイブページです。")
+    canonical = SITE_URL + f"report/{report_date}.html"
+
+    by_band = {k: [] for k, _ in BAND_TITLES}
+    for st in stocks:
+        by_band.setdefault(st["band"], []).append(st)
+    summary = "／".join(f"{t} {len(by_band.get(k, []))}銘柄" for k, t in BAND_TITLES)
+
+    parts = [_page_head(title, desc, canonical)]
+    parts.append("<body>")
+    parts.append('<header class="site-header">')
+    parts.append("  <h1>RSIレポート</h1>")
+    parts.append(f'  <p class="sub">{jp} のレポート（アーカイブ）</p>')
+    parts.append("</header>")
+    parts.append("<main>")
+    parts.append('<section class="seo-snapshot">')
+    parts.append(f"<h2>{jp} のレポート（RSI 20以下 全{len(stocks)}銘柄）</h2>")
+    parts.append(f"<p>このページは {jp} のレポートのアーカイブです。{html.escape(summary)}。"
+                 "リスクバッジは財務指標とJPX監理銘柄リストによるルールベース判定、"
+                 "形状バッジは日足終値からの機械判定です。"
+                 "最新のレポートは<a href=\"../\">トップページ</a>をご覧ください。</p>")
+    parts.extend(_band_tables_html(stocks))
+    parts.append("</section>")
+    parts.append('<p class="note"><a href="../">トップページ（最新のレポート）</a> ／ '
+                 '<a href="index.html">アーカイブ一覧</a></p>')
+    parts.append("</main>")
+    parts.append("</body>")
+    parts.append("</html>")
+    path = os.path.join(REPORT_DIR, f"{report_date}.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts) + "\n")
+    print(f"  report/{report_date}.html を生成 ({len(stocks)}銘柄)")
+
+
+def load_archives():
+    if os.path.exists(ARCHIVES_PATH):
+        with open(ARCHIVES_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    return []
+
+
+def update_archives(report_date, count):
+    """archives.json に当日エントリを追加/更新し、日付降順に保つ。"""
+    archives = [e for e in load_archives() if e.get("date") != report_date]
+    archives.append({"date": report_date, "count": count})
+    archives.sort(key=lambda x: x["date"], reverse=True)
+    with open(ARCHIVES_PATH, "w", encoding="utf-8") as f:
+        json.dump(archives, f, ensure_ascii=False, indent=1)
+    print(f"  archives.json を更新 (全{len(archives)}日分)")
+    return archives
+
+
+def update_archive_index():
+    archives = load_archives()
+    title = "RSIレポート アーカイブ | 過去のレポート一覧"
+    desc = ("RSIレポートの日別アーカイブ一覧。日本株の日足RSI(14)が20以下だった銘柄を"
+            "日ごとに静的ページで掲載しています。")
+    canonical = SITE_URL + "report/"
+    parts = [_page_head(title, desc, canonical)]
+    parts.append("<body>")
+    parts.append('<header class="site-header">')
+    parts.append("  <h1>RSIレポート</h1>")
+    parts.append('  <p class="sub">過去のレポート（日別アーカイブ）</p>')
+    parts.append("</header>")
+    parts.append("<main>")
+    parts.append('<section class="article">')
+    parts.append("<h2>アーカイブ一覧</h2>")
+    parts.append("<p>日付を選ぶと、その日のRSI(14) 20以下の銘柄一覧（アーカイブ）を表示します。"
+                 "最新のレポートは<a href=\"../\">トップページ</a>をご覧ください。</p>")
+    parts.append("<ul>")
+    for e in archives:
+        parts.append(f'<li><a href="{e["date"]}.html">{_jp_date(e["date"])} のレポート</a>'
+                     f'（全{e["count"]}銘柄）</li>')
+    parts.append("</ul>")
+    parts.append("</section>")
+    parts.append('<p class="note"><a href="../">トップページ（最新のレポート）</a></p>')
+    parts.append("</main>")
+    parts.append("</body>")
+    parts.append("</html>")
+    os.makedirs(REPORT_DIR, exist_ok=True)
+    path = os.path.join(REPORT_DIR, "index.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts) + "\n")
+    print(f"  report/index.html を生成 ({len(archives)}日分)")
 
 
 def main():
@@ -387,6 +542,9 @@ def main():
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    write_archive_page(report_date, stocks)
+    update_archives(report_date, len(stocks))
+    update_archive_index()
     write_sitemap(report_date)
     update_seo_snapshot(stocks, report_date, out["generated_at"])
     print(f"完了: data.json ({len(stocks)}銘柄, 反発記録 {len(rebounds)}件, 追跡中 {tracking_count}銘柄, report_date={report_date})")
