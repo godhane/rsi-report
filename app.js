@@ -154,6 +154,25 @@ function drawSpark(canvas, values) {
   ctx.stroke();
 }
 
+function escHtml(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function profileHtml(s) {
+  const p = s.profile;
+  if (!p || !p.summary) return "";
+  const meta = [];
+  // フォールバック文には業種が入っているため、メタ行では重複させない
+  if (p.source !== "fallback" && p.industry) meta.push(`業種：${escHtml(p.industry)}`);
+  if (p.market) meta.push(escHtml(p.market));
+  if (p.employees) meta.push(`従業員 ${Number(p.employees).toLocaleString("ja-JP")}人`);
+  if (p.source === "wiki") meta.push("出典：Wikipedia");
+  const metaHtml = meta.length ? `<p class="profile-meta">${meta.join(" ／ ")}</p>` : "";
+  return `<h4>企業概要</h4><p class="profile-summary">${escHtml(p.summary)}</p>${metaHtml}`;
+}
+
 function stockDetail(s) {
   const shape = s.shape
     ? `<h4>チャート形状：${s.shape.label}</h4><p>5日騰落率 ${s.shape.change5}% ／ 20日騰落率 ${s.shape.change20}% ／ 直近20日安値からの戻り ${s.shape.rebound_from_low}%</p>`
@@ -161,7 +180,7 @@ function stockDetail(s) {
   const chart = (s.daily && s.daily.length > 1)
     ? `<div class="tabs"><button class="tab active" data-t="daily">日足（約6か月）</button><button class="tab" data-t="weekly">週足（約2年）</button></div><canvas class="chart"></canvas><p class="stats mono"></p>`
     : "";
-  return `<h4>リスク判定：${s.risk.label}</h4><p>${s.risk.basis}</p>${shape}${chart}`;
+  return `${profileHtml(s)}<h4>リスク判定：${s.risk.label}</h4><p>${s.risk.basis}</p>${shape}${chart}`;
 }
 
 const RISK_ORDER = { ok: 0, caution: 1, bad: 2, delist: 3 };
@@ -244,6 +263,14 @@ function updateToggleLabel(shown) {
   }
 }
 
+function fmtMd(iso) {
+  // "2026-12-07" -> "12/7"
+  if (!iso) return "";
+  const parts = String(iso).split("-").map(Number);
+  if (parts.length < 3 || parts.some(Number.isNaN)) return "";
+  return `${parts[1]}/${parts[2]}`;
+}
+
 function renderBands() {
   if (!currentData) return;
   const wrap = document.getElementById("bands");
@@ -278,10 +305,19 @@ function renderBands() {
       el.className = "stock";
       el.dataset.code = s.code;
       const shapeBadge = s.shape ? `<span class="badge shape">${s.shape.label}</span>` : "";
+      let rankLine = "";
+      if (s.isNew) {
+        rankLine = `<span class="rank-line new"><span class="rank-dot"></span>本日ランクイン</span>`;
+      } else if (s.rankedIn && s.daysListed) {
+        const rmd = fmtMd(s.rankedIn);
+        if (rmd) rankLine = `<span class="rank-line">${rmd} ランクイン・${s.daysListed}日目</span>`;
+      }
       el.innerHTML = `
         <button class="stock-row" aria-expanded="false">
-          <span class="code">${s.code}</span>
-          <span class="name">${s.name}</span>
+          <span class="stock-main">
+            <span class="stock-title"><span class="code">${s.code}</span><span class="name">${s.name}</span></span>
+            ${rankLine}
+          </span>
           <span class="badge ${s.risk.level}">${s.risk.label}</span>
           ${shapeBadge}
           <span class="rsi"><small>RSI</small> ${s.rsi}</span>
