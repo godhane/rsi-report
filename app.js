@@ -215,6 +215,12 @@ function sortStocks(list, sortKey) {
     case "risk": // 赤旗なし→重い順、同順位はRSI順
       arr.sort((a, b) => ((RISK_ORDER[a.risk.level] ?? 99) - (RISK_ORDER[b.risk.level] ?? 99)) || byRsi(a, b));
       break;
+    case "newest": // 新規順：ランクイン日数の小さい順（本日ランクイン優先）、日数なしは最後
+      arr.sort((a, b) => (numOr(a.daysListed, Infinity) - numOr(b.daysListed, Infinity)) || byRsi(a, b));
+      break;
+    case "longest": // 掲載が長い順：ランクイン日数の大きい順、日数なしは最後
+      arr.sort((a, b) => (numOr(b.daysListed, -Infinity) - numOr(a.daysListed, -Infinity)) || byRsi(a, b));
+      break;
     default: // rsi: 低い順
       arr.sort(byRsi);
   }
@@ -236,6 +242,8 @@ const SORT_LABELS = {
   change: "騰落率順",
   volume: "出来高順",
   risk: "リスク順",
+  newest: "新規順",
+  longest: "掲載が長い順",
 };
 
 // 折りたたみボタンの表示文。閉じていても現在の条件が分かるようにする
