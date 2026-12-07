@@ -26,6 +26,7 @@ DATA_DIR = os.path.join(ROOT, "data")
 HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
 OUT_PATH = os.path.join(DATA_DIR, "data.json")
 INDEX_PATH = os.path.join(ROOT, "index.html")
+STATS_PATH = os.path.join(ROOT, "stats.html")
 SITEMAP_PATH = os.path.join(ROOT, "sitemap.xml")
 SITE_URL = "https://godhane.github.io/rsi-report/"
 REPORT_DIR = os.path.join(ROOT, "report")
@@ -410,6 +411,7 @@ def write_sitemap(report_date):
     rows = [
         (SITE_URL, report_date, "daily", "1.0"),
         (SITE_URL + "about.html", report_date, "monthly", "0.6"),
+        (SITE_URL + "stats.html", report_date, "daily", "0.7"),
         (SITE_URL + "report/", report_date, "daily", "0.7"),
     ]
     for entry in load_archives():
@@ -517,7 +519,7 @@ def _jp_date(iso):
     return f"{d.year}年{d.month}月{d.day}日"
 
 
-def _page_head(title, description, canonical):
+def _page_head(title, description, canonical, css_href="../styles.css"):
     """アーカイブ系ページ共通の <head>。ga_snippet() は空なら何も出ない。"""
     ga = ga_snippet()
     ga_block = ga + "\n" if ga else ""
@@ -532,7 +534,7 @@ def _page_head(title, description, canonical):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="{css_href}">
 {ga_block}</head>"""
 
 
@@ -630,6 +632,254 @@ def update_archive_index():
     print(f"  report/index.html を生成 ({len(archives)}日分)")
 
 
+# ---------------------------------------------------------------------------
+# 反発統計ページ (stats.html)
+# history.json の追跡記録から、底から14日間の追跡が完了した銘柄について
+# 「5%以上反発した割合」を集計する。未完了の銘柄は集計に入れず件数のみ示す。
+# ---------------------------------------------------------------------------
+RISK_ORDER = ["廃止・存続リスク", "決算・財務に悪材料", "財務注意", "大きな赤旗なし"]
+SHAPE_ORDER = ["急落", "下げ継続", "下げ止まり", "底打ち反発", "戻り基調", "もみ合い"]
+STATS_MIN_SAMPLE = 30  # 完了件数がこれ未満なら「参考値」と明記する
+
+
+def _archive_badge_lookup():
+    """日別アーカイブHTMLから (日付, コード) -> (リスク, 形状) を読む。
+
+    history.json の古いエントリにはバッジが保存されていないため、
+    底値時点のバッジをアーカイブ表から補うために使う。
+    """
+    lookup = {}
+    if not os.path.isdir(REPORT_DIR):
+        return lookup
+    for fn in sorted(os.listdir(REPORT_DIR)):
+        m = re.match(r"(\d{4}-\d{2}-\d{2})\.html$", fn)
+        if not m:
+            continue
+        d = m.group(1)
+        with open(os.path.join(REPORT_DIR, fn), encoding="utf-8") as f:
+            text = f.read()
+        for row in re.findall(r"<tr>(.*?)</tr>", text, re.S):
+            cells = re.findall(r"<td[^>]*>(.*?)</td>", row)
+            if len(cells) >= 8:
+                code = html.unescape(cells[0]).strip()
+                risk = html.unescape(cells[6]).strip()
+                shape = html.unescape(cells[7]).strip()
+                lookup[(d, code)] = (risk, None if shape == "データなし" else shape)
+    return lookup
+
+
+def compute_stats(history, stocks, daily_by_code, today):
+    """銘柄ごとの追跡エピソード (底〜14日間) を作り、完了分を集計する。"""
+    by_code = {}
+    for e in history["entries"]:
+        by_code.setdefault(e["code"], []).append(e)
+    stocks_by_code = {st["code"]: st for st in stocks}
+    archive_badges = _archive_badge_lookup()
+
+    episodes = []
+    no_data = 0
+    for code, entries in by_code.items():
+        entries.sort(key=lambda x: x["date"])
+        bottom_e = min(entries, key=lambda x: x["close"])
+        bottom_date = date.fromisoformat(bottom_e["date"])
+        bottom = bottom_e["close"]
+        window_end = bottom_date + timedelta(days=14)
+
+        series = daily_by_code.get(code)
+        if series is None:
+            series = fetch_history(code, "1y", "1d")
+            time.sleep(0.1)
+            daily_by_code[code] = series
+        window = [(date.fromisoformat(d), c) for d, c, _ in series
+                  if bottom_date <= date.fromisoformat(d) <= window_end]
+        if not window or bottom <= 0:
+            no_data += 1
+            continue
+        peak = max(c for _, c in window)
+        max_rise = (peak / bottom - 1) * 100
+
+        risk = bottom_e.get("risk")
+        shape = bottom_e.get("shape")
+        if risk is None or shape is None:
+            ab = archive_badges.get((bottom_e["date"], code))
+            if ab:
+                if risk is None:
+                    risk = ab[0]
+                if shape is None:
+                    shape = ab[1]
+        if risk is None or shape is None:
+            st = stocks_by_code.get(code)
+            if st:
+                if risk is None:
+                    risk = (st.get("risk") or {}).get("label")
+                if shape is None:
+                    shape = (st.get("shape") or {}).get("label")
+
+        episodes.append({
+            "code": code, "name": bottom_e["name"],
+            "first_date": entries[0]["date"],
+            "bottom_date": bottom_e["date"],
+            "bottom_rsi": bottom_e.get("rsi"),
+            "band": band_of(bottom_e["rsi"]) if bottom_e.get("rsi") is not None else None,
+            "risk": risk, "shape": shape,
+            "max_rise_pct": max_rise,
+            "completed": today > window_end,
+            "window_end": window_end.isoformat(),
+        })
+
+    completed = [e for e in episodes if e["completed"]]
+    tracking = [e for e in episodes if not e["completed"]]
+    start_date = min((e["first_date"] for e in episodes), default=None)
+    first_completion = None
+    if tracking:
+        first_completion = (min(date.fromisoformat(e["window_end"]) for e in tracking)
+                            + timedelta(days=1)).isoformat()
+    return {
+        "total": len(by_code),
+        "episodes": episodes,
+        "completed": completed,
+        "tracking_count": len(tracking),
+        "no_data_count": no_data,
+        "start_date": start_date,
+        "first_completion": first_completion,
+    }
+
+
+def _stats_agg(episodes):
+    """(銘柄数, 5%以上反発した銘柄数, 反発率%, 平均最大上昇率%) を返す。"""
+    n = len(episodes)
+    r = sum(1 for e in episodes if e["max_rise_pct"] >= 5)
+    rate = (r / n * 100) if n else None
+    avg = (sum(e["max_rise_pct"] for e in episodes) / n) if n else None
+    return n, r, rate, avg
+
+
+def _stats_group_rows(completed, key, order, labels):
+    rows = []
+    for value in order:
+        group = [e for e in completed if e.get(key) == value]
+        rows.append((labels[value], _stats_agg(group)))
+    unknown = [e for e in completed if e.get(key) not in order]
+    if unknown:
+        rows.append(("判定なし", _stats_agg(unknown)))
+    return rows
+
+
+def _stats_table_html(rows):
+    parts = ["<table><thead><tr><th>区分</th>"
+             "<th class=\"num\">追跡完了銘柄数</th>"
+             "<th class=\"num\">5%以上反発した銘柄数</th>"
+             "<th class=\"num\">反発率</th>"
+             "<th class=\"num\">平均最大上昇率</th>"
+             "</tr></thead><tbody>"]
+    for label, (n, r, rate, avg) in rows:
+        rate_str = f"{rate:.1f}%" if rate is not None else "—"
+        avg_str = f"{avg:+.1f}%" if avg is not None else "—"
+        parts.append(
+            "<tr>"
+            f"<td>{html.escape(label)}</td>"
+            f"<td class=\"num\">{n}</td>"
+            f"<td class=\"num\">{r}</td>"
+            f"<td class=\"num\">{rate_str}</td>"
+            f"<td class=\"num\">{avg_str}</td>"
+            "</tr>")
+    parts.append("</tbody></table>")
+    return parts
+
+
+def build_stats_summary(stats):
+    """AIO引用向けに、統計の結論を1段落で答える要約文を作る。"""
+    completed = stats["completed"]
+    n, r, rate, avg = _stats_agg(completed)
+    start = _jp_date(stats["start_date"]) if stats["start_date"] else ""
+    if n == 0:
+        text = (f"{start}以降にRSI(14)20以下で登場した日本株{stats['total']}銘柄を追跡しています。"
+                f"底から2週間（14日間）の追跡が完了した銘柄はまだ0銘柄で、"
+                f"{stats['tracking_count']}銘柄が追跡中です。")
+        if stats["first_completion"]:
+            text += f"追跡完了の集計は、最も早い銘柄でも{_jp_date(stats['first_completion'])}以降に始まります。"
+        return text
+    return (f"{start}以降にRSI(14)20以下で登場した日本株{stats['total']}銘柄を追跡した結果、"
+            f"底から2週間の追跡が完了した{n}銘柄のうち、5%以上反発したのは{r}銘柄（{rate:.1f}%）でした。"
+            f"平均最大上昇率は{avg:+.1f}%です。")
+
+
+def write_stats_page(stats, report_date):
+    title = "RSI20以下銘柄はその後どうなったか【実測統計】| RSIレポート"
+    desc = ("RSI(14)が20以下まで下がった日本株は、その後どれくらい反発するのか。"
+            "底から2週間（14日間）の実測追跡データを、RSI帯別・リスクバッジ別・"
+            "チャート形状バッジ別に集計した統計ページです。")
+    canonical = SITE_URL + "stats.html"
+    completed = stats["completed"]
+    summary_text = build_stats_summary(stats)
+
+    band_labels = {"<=10": "RSI 10以下", "10-15": "RSI 10〜15", "15-20": "RSI 15〜20"}
+    overall_rows = [("全体（追跡完了分）", _stats_agg(completed))]
+    band_rows = _stats_group_rows(completed, "band", [k for k, _ in BAND_TITLES], band_labels)
+    risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
+    shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
+
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-6")]
+    parts.append("<body>")
+    parts.append('<header class="site-header">')
+    parts.append("  <h1>RSIレポート</h1>")
+    parts.append('  <p class="sub">RSI20以下銘柄はその後どうなったか【実測統計】</p>')
+    parts.append(f'  <p class="meta">{_jp_date(report_date)}時点の集計 ／ '
+                 '<a href="index.html">トップページ（本日のレポート）へ戻る</a></p>')
+    parts.append("</header>")
+    parts.append("<main>")
+    parts.append('<article class="article">')
+    parts.append("<h2>要約</h2>")
+    parts.append(f"<p>{html.escape(summary_text)}</p>")
+    if len(completed) < STATS_MIN_SAMPLE:
+        parts.append("<p>追跡開始から日が浅く、追跡完了のサンプル数が少ないため、"
+                     "本ページの数値は参考値としてご覧ください。集計は毎日更新され、"
+                     "追跡完了銘柄が増えるにつれて数値の信頼性が上がります。</p>")
+    parts.append("<h2>全体</h2>")
+    parts.append(f"<p>追跡対象は{stats['total']}銘柄です。うち追跡完了は{len(completed)}銘柄、"
+                 f"追跡中は{stats['tracking_count']}銘柄です。"
+                 f"価格履歴データを取得できず集計から除外した銘柄は{stats['no_data_count']}銘柄です。"
+                 "反発率と平均最大上昇率は、追跡が完了した銘柄だけを対象に集計しています。</p>")
+    parts.extend(_stats_table_html(overall_rows))
+    parts.append("<h2>底時点のRSI帯別</h2>")
+    parts.append("<p>底値（掲載期間中の最安値の終値）の日のRSIで分類しています。</p>")
+    parts.extend(_stats_table_html(band_rows))
+    parts.append("<h2>リスクバッジ別</h2>")
+    parts.append("<p>底値時点のリスクバッジで分類しています（底値時点の判定を取得できない場合は"
+                 "最新の判定を用い、それもない場合は「判定なし」としています）。</p>")
+    parts.extend(_stats_table_html(risk_rows))
+    parts.append("<h2>チャート形状バッジ別</h2>")
+    parts.append("<p>底値時点のチャート形状バッジで分類しています（判定の取得方法はリスクバッジ別と同様です）。</p>")
+    parts.extend(_stats_table_html(shape_rows))
+    parts.append("<h2>集計方法</h2>")
+    parts.append("<ul>")
+    parts.append("<li>対象：本サイトのレポートにRSI(14) 20以下で登場した日本株。銘柄ごとに、掲載期間中の最安値の終値を「底」とし、底は銘柄ごとに1回だけ数えます。</li>")
+    parts.append("<li>追跡期間：底の日から14日間（暦日）。期間中の最高値（終値ベース）が底から5%以上高ければ「反発」と数えます。</li>")
+    parts.append("<li>平均最大上昇率：追跡完了銘柄について、底から期間中最高値（終値）までの上昇率を平均したものです。期間中の最高値が底と同値の銘柄は0%になります。</li>")
+    parts.append("<li>追跡が完了していない銘柄は集計に入れず、件数のみを示しています。途中で5%以上反発しても、14日間が終わるまでは集計対象になりません。</li>")
+    parts.append("<li>価格履歴データを取得できない銘柄（名古屋証券取引所の単独上場銘柄など）は集計から除外し、件数を明示しています。</li>")
+    parts.append("<li>価格データ出典：Yahoo Finance。集計は毎日のレポート更新に合わせて再計算されます。</li>")
+    parts.append("</ul>")
+    parts.append("<h2>注意事項・免責</h2>")
+    parts.append("<p>本ページの数値は過去の実測結果であり、将来の値動きや反発を保証するものではありません。"
+                 "RSIが20以下まで下がった銘柄の中には、業績悪化などを理由に下がり続けるものも含まれます。"
+                 "本サイトは情報提供のみを目的とし、投資助言を行うものではありません。"
+                 "投資判断はご自身の責任でお願いします。</p>")
+    parts.append('<p><a href="index.html">トップページ（本日のレポート）</a> ／ '
+                 '<a href="about.html">このサイトについて・RSIの解説</a></p>')
+    parts.append("</article>")
+    parts.append("</main>")
+    parts.append("</body>")
+    parts.append("</html>")
+    with open(STATS_PATH, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts) + "\n")
+    n, r, rate, avg = _stats_agg(completed)
+    print(f"  stats.html を生成 (対象{stats['total']}銘柄, 完了{n}銘柄, 反発{r}銘柄, "
+          f"反発率{rate if rate is None else round(rate, 1)}, 追跡中{stats['tracking_count']}銘柄, "
+          f"データなし{stats['no_data_count']}銘柄)")
+    return summary_text
+
+
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     print("スクリーニング取得中...")
@@ -675,6 +925,9 @@ def main():
             history["entries"].append({
                 "code": st["code"], "name": st["name"], "date": report_date,
                 "close": st["close"], "rsi": st["rsi"],
+                "risk": (st.get("risk") or {}).get("label"),
+                "shape": (st.get("shape") or {}).get("label"),
+                "band": st.get("band"),
             })
             seen.add(key)
     history["entries"].sort(key=lambda x: (x["date"], x["code"]))
@@ -684,6 +937,20 @@ def main():
     rebounds, tracking_count = compute_rebounds(history, daily_by_code, today)
     attach_rebound_series(rebounds, stocks)
     summary_text = build_daily_summary(stocks, report_date, history)
+    stats = compute_stats(history, stocks, daily_by_code, today)
+    stats_summary_text = build_stats_summary(stats)
+    _cn, _cr, _crate, _cavg = _stats_agg(stats["completed"])
+    stats_out = {
+        "summary": stats_summary_text,
+        "total": stats["total"],
+        "completed": _cn,
+        "rebounded": _cr,
+        "rebound_rate_pct": round(_crate, 1) if _crate is not None else None,
+        "avg_max_rise_pct": round(_cavg, 1) if _cavg is not None else None,
+        "tracking": stats["tracking_count"],
+        "no_data": stats["no_data_count"],
+        "start_date": stats["start_date"],
+    }
 
     out = {
         "generated_at": datetime.now(JST).isoformat(timespec="seconds"),
@@ -693,12 +960,14 @@ def main():
         "stocks": stocks,
         "rebounds": rebounds,
         "tracking_count": tracking_count,
+        "stats": stats_out,
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     write_archive_page(report_date, stocks)
     update_archives(report_date, len(stocks), [st["code"] for st in stocks])
     update_archive_index()
+    write_stats_page(stats, report_date)
     write_sitemap(report_date)
     update_daily_summary(summary_text)
     update_seo_snapshot(stocks, report_date, out["generated_at"], summary_text)
