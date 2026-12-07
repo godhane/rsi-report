@@ -58,6 +58,9 @@ canvas.spark{width:120px;height:36px}
 .intro h2{font-size:17px;margin:0 0 8px}
 .intro p{font-size:14px;line-height:1.8;margin:0}
 .intro a{color:var(--accent)}
+.daily-summary{background:#eef4ff;border:1px solid #c7d7f8;border-radius:10px;padding:16px 18px;margin-top:14px}
+.daily-summary h2{font-size:17px;margin:0 0 8px}
+.daily-summary p{font-size:15px;line-height:1.85;margin:0}
 .seo-snapshot{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:18px;overflow-x:auto}
 .seo-snapshot h2{font-size:17px;margin:0 0 8px}
 .seo-snapshot h3{font-size:15px;margin:18px 0 6px}
@@ -71,6 +74,10 @@ canvas.spark{width:120px;height:36px}
 .article p,.article li{font-size:14px;line-height:1.85}
 .article ul{padding-left:20px}
 .article a{color:var(--accent)}
+.article h3{font-size:16px;margin:20px 0 6px}
+.article table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 16px}
+.article th,.article td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top;line-height:1.6}
+.article th{background:#f1f5f9}
 footer{margin-top:36px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 footer h3{margin:0 0 8px;font-size:15px}
 footer li{font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:4px}

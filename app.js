@@ -1,9 +1,9 @@
 "use strict";
 
 const BANDS = [
-  { key: "<=10", title: "RSI 10以下", id: "band-le10" },
-  { key: "10-15", title: "RSI 10〜15", id: "band-10-15" },
-  { key: "15-20", title: "RSI 15〜20", id: "band-15-20" },
+  { key: "<=10", title: "RSI 10以下の銘柄", id: "band-le10" },
+  { key: "10-15", title: "RSI 10〜15の銘柄", id: "band-10-15" },
+  { key: "15-20", title: "RSI 15〜20の銘柄", id: "band-15-20" },
 ];
 
 function fmtVol(v) {
