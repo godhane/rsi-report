@@ -15,6 +15,7 @@ urllib が自動で拾うため、ローカルでも GitHub Actions でもその
 import html
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -285,9 +286,124 @@ def attach_rebound_series(rebounds, stocks):
 # SEO: sitemap.xml 生成と index.html への静的スナップショット埋め込み
 # (JSを実行しない検索/AIクローラーでも銘柄一覧を読めるようにする)
 # ---------------------------------------------------------------------------
-BAND_TITLES = [("<=10", "RSI 10以下"), ("10-15", "RSI 10〜15"), ("15-20", "RSI 15〜20")]
+BAND_TITLES = [
+    ("<=10", "RSI 10以下の銘柄"),
+    ("10-15", "RSI 10〜15の銘柄"),
+    ("15-20", "RSI 15〜20の銘柄"),
+]
 SNAPSHOT_START = "<!-- SEO_SNAPSHOT_START -->"
 SNAPSHOT_END = "<!-- SEO_SNAPSHOT_END -->"
+SUMMARY_START = "<!-- SUMMARY_START -->"
+SUMMARY_END = "<!-- SUMMARY_END -->"
+
+
+def _band_count_summary(by_band):
+    labels = {"<=10": "RSI 10以下", "10-15": "RSI 10〜15", "15-20": "RSI 15〜20"}
+    return "／".join(
+        f"{labels[key]} {len(by_band.get(key, []))}銘柄" for key, _ in BAND_TITLES
+    )
+
+
+def _previous_report_codes(report_date, history):
+    """前営業日の最終レポート銘柄コードを返す。
+
+    history.json は同日内の複数実行で銘柄が累積するため、最終リストの
+    正本として archives.json の codes、次に日別アーカイブHTMLを優先する。
+    どちらも無い場合だけ history.json の当該日エントリへフォールバックする。
+    """
+    archives = [e for e in load_archives() if e.get("date") and e["date"] < report_date]
+    if archives:
+        previous = max(archives, key=lambda e: e["date"])
+        previous_date = previous["date"]
+        codes = previous.get("codes")
+        if isinstance(codes, list) and codes:
+            return previous_date, {str(code) for code in codes}
+        archive_path = os.path.join(REPORT_DIR, f"{previous_date}.html")
+        if os.path.exists(archive_path):
+            with open(archive_path, encoding="utf-8") as f:
+                codes = re.findall(r"<tr><td>([^<]+)</td>", f.read())
+            if codes:
+                return previous_date, set(codes)
+    else:
+        previous_date = None
+
+    entries = (history or {}).get("entries", [])
+    previous_dates = sorted({e.get("date") for e in entries if e.get("date") and e["date"] < report_date})
+    if not previous_dates:
+        return None, set()
+    previous_date = previous_date or previous_dates[-1]
+    return previous_date, {e["code"] for e in entries if e.get("date") == previous_date}
+
+
+def build_daily_summary(stocks, report_date, history):
+    """検索・AI引用向けに、その日の結果を1段落で答える要約文を作る。"""
+    jp_date = _jp_date(report_date)
+    if not stocks:
+        return f"{jp_date}、RSI(14)が20以下の日本株はありませんでした。"
+
+    sentences = [f"{jp_date}、RSI(14)が20以下の日本株は{len(stocks)}銘柄。"]
+
+    rsi_values = [st["rsi"] for st in stocks if st.get("rsi") is not None]
+    if rsi_values:
+        lowest = min(rsi_values)
+        lowest_stocks = [st for st in stocks if st.get("rsi") == lowest]
+        names = "、".join(str(st["name"]) for st in lowest_stocks)
+        if len(lowest_stocks) == 1:
+            sentences.append(f"最もRSIが低いのは{names}（RSI {lowest:.1f}）。")
+        else:
+            sentences.append(f"最もRSIが低いのは{names}（いずれもRSI {lowest:.1f}）。")
+
+    le10_count = sum(1 for st in stocks if st.get("band") == "<=10")
+    sentences.append(f"RSI10以下は{le10_count}銘柄。")
+
+    previous_date, previous_codes = _previous_report_codes(report_date, history)
+    if previous_date and previous_codes:
+        current_codes = {st["code"] for st in stocks}
+        diff = len(current_codes) - len(previous_codes)
+        previous_label = _jp_date(previous_date)
+        if diff > 0:
+            comparison = f"前営業日（{previous_label}）比で{diff}銘柄増え"
+        elif diff < 0:
+            comparison = f"前営業日（{previous_label}）比で{abs(diff)}銘柄減り"
+        else:
+            comparison = f"前営業日（{previous_label}）と同数で"
+
+        new_stocks = [st for st in stocks if st["code"] not in previous_codes]
+        if new_stocks:
+            shown = new_stocks[:5]
+            names = "、".join(str(st["name"]) for st in shown)
+            if len(new_stocks) > len(shown):
+                names += f"など{len(new_stocks)}銘柄"
+            sentences.append(f"{comparison}、新たに加わったのは{names}。")
+        else:
+            sentences.append(f"{comparison}、新たに加わった銘柄はありません。")
+
+    return "".join(sentences)
+
+
+def update_daily_summary(summary_text):
+    """通常表示でも見える位置に、要約文を冪等に埋め込む。"""
+    if not os.path.exists(INDEX_PATH):
+        print("  [warn] index.html がないため本日の要約をスキップ", file=sys.stderr)
+        return
+    with open(INDEX_PATH, encoding="utf-8") as f:
+        page = f.read()
+    if SUMMARY_START not in page or SUMMARY_END not in page:
+        print("  [warn] 本日の要約マーカーがないためスキップ", file=sys.stderr)
+        return
+
+    section = (
+        '<section class="daily-summary">\n'
+        "    <h2>本日の要約</h2>\n"
+        f"    <p>{html.escape(summary_text)}</p>\n"
+        "  </section>"
+    )
+    head, rest = page.split(SUMMARY_START, 1)
+    _, tail = rest.split(SUMMARY_END, 1)
+    new_page = head + SUMMARY_START + "\n  " + section + "\n  " + SUMMARY_END + tail
+    with open(INDEX_PATH, "w", encoding="utf-8") as f:
+        f.write(new_page)
+    print("  index.html に本日の要約を埋め込み")
 
 
 def write_sitemap(report_date):
@@ -357,7 +473,7 @@ def _band_tables_html(stocks):
     return parts
 
 
-def update_seo_snapshot(stocks, report_date, generated_at):
+def update_seo_snapshot(stocks, report_date, generated_at, summary_text=""):
     if not os.path.exists(INDEX_PATH):
         print("  [warn] index.html がないためスナップショットをスキップ", file=sys.stderr)
         return
@@ -370,10 +486,12 @@ def update_seo_snapshot(stocks, report_date, generated_at):
     by_band = {k: [] for k, _ in BAND_TITLES}
     for st in stocks:
         by_band.setdefault(st["band"], []).append(st)
-    summary = "／".join(f"{title} {len(by_band.get(key, []))}銘柄" for key, title in BAND_TITLES)
+    summary = _band_count_summary(by_band)
 
     parts = ['<section class="seo-snapshot">']
     parts.append(f"<h2>{report_date} のレポート（RSI 20以下 全{len(stocks)}銘柄）</h2>")
+    if summary_text:
+        parts.append(f"<p>{html.escape(summary_text)}</p>")
     gen_str = generated_at.replace("T", " ")[:16]
     parts.append(f"<p>生成時刻: {gen_str}（JST）。{html.escape(summary)}。"
                  "リスクバッジは財務指標とJPX監理銘柄リストによるルールベース判定、"
@@ -429,7 +547,7 @@ def write_archive_page(report_date, stocks):
     by_band = {k: [] for k, _ in BAND_TITLES}
     for st in stocks:
         by_band.setdefault(st["band"], []).append(st)
-    summary = "／".join(f"{t} {len(by_band.get(k, []))}銘柄" for k, t in BAND_TITLES)
+    summary = _band_count_summary(by_band)
 
     parts = [_page_head(title, desc, canonical)]
     parts.append("<body>")
@@ -464,10 +582,13 @@ def load_archives():
     return []
 
 
-def update_archives(report_date, count):
+def update_archives(report_date, count, codes=None):
     """archives.json に当日エントリを追加/更新し、日付降順に保つ。"""
     archives = [e for e in load_archives() if e.get("date") != report_date]
-    archives.append({"date": report_date, "count": count})
+    entry = {"date": report_date, "count": count}
+    if codes is not None:
+        entry["codes"] = [str(code) for code in codes]
+    archives.append(entry)
     archives.sort(key=lambda x: x["date"], reverse=True)
     with open(ARCHIVES_PATH, "w", encoding="utf-8") as f:
         json.dump(archives, f, ensure_ascii=False, indent=1)
@@ -562,10 +683,12 @@ def main():
 
     rebounds, tracking_count = compute_rebounds(history, daily_by_code, today)
     attach_rebound_series(rebounds, stocks)
+    summary_text = build_daily_summary(stocks, report_date, history)
 
     out = {
         "generated_at": datetime.now(JST).isoformat(timespec="seconds"),
         "report_date": report_date,
+        "summary": summary_text,
         "count": len(stocks),
         "stocks": stocks,
         "rebounds": rebounds,
@@ -574,10 +697,11 @@ def main():
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     write_archive_page(report_date, stocks)
-    update_archives(report_date, len(stocks))
+    update_archives(report_date, len(stocks), [st["code"] for st in stocks])
     update_archive_index()
     write_sitemap(report_date)
-    update_seo_snapshot(stocks, report_date, out["generated_at"])
+    update_daily_summary(summary_text)
+    update_seo_snapshot(stocks, report_date, out["generated_at"], summary_text)
     print(f"完了: data.json ({len(stocks)}銘柄, 反発記録 {len(rebounds)}件, 追跡中 {tracking_count}銘柄, report_date={report_date})")
 
 
