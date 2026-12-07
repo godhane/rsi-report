@@ -1,0 +1,317 @@
+{
+ "2990": {
+  "summary": "株式会社アイダ設計（アイダせっけい）は、埼玉県上尾市に本社を置く木造ハウスメーカー。",
+  "source": "wiki",
+  "sector": "耐久消費財",
+  "industry": "住宅建設",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証プライム"
+ },
+ "267A": {
+  "summary": "株式会社トワライズは、鳥取県米子市に本社を置く信販会社。",
+  "source": "wiki",
+  "sector": "金融",
+  "industry": "地方銀行",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証プライム"
+ },
+ "6596": {
+  "summary": "業種：半導体（セクター：電子技術）",
+  "source": "fallback",
+  "sector": "電子技術",
+  "industry": "半導体",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3059": {
+  "summary": "ヒラキ株式会社は、兵庫県神戸市に本社を置く靴を中心に衣料・日用雑貨品等の製造販売会社である。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "衣料品小売",
+  "employees": 234,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "386A": {
+  "summary": "株式会社みのやは、埼玉県さいたま市中央区に本社を置く小売業の会社。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "食品小売",
+  "employees": 181,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7036": {
+  "summary": "株式会社イーエムネットジャパン は、東京都新宿区に本社を置くインターネット専業の広告代理店。",
+  "source": "wiki",
+  "sector": "商業サービス",
+  "industry": "Advertising/Marketing Services",
+  "employees": 130,
+  "exchange": "TSE",
+  "market": "東証グロース"
+ },
+ "9986": {
+  "summary": "蔵王産業株式会社 は、東京都江東区に本社を置き、清掃機器、洗浄機器等の販売を手掛けている企業。",
+  "source": "wiki",
+  "sector": "流通サービス",
+  "industry": "卸売",
+  "employees": 238,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2291": {
+  "summary": "福留ハム株式会社 は、広島県広島市西区に本社を持つ中堅ハム・ソーセージメーカー。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "食肉・水産・乳製品",
+  "employees": 325,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7865": {
+  "summary": "ピープル株式会社は、東京都中央区に本社を置く玩具メーカー。",
+  "source": "wiki",
+  "sector": "耐久消費財",
+  "industry": "レジャー用品",
+  "employees": 40,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7464": {
+  "summary": "業種：卸売（セクター：流通サービス）",
+  "source": "fallback",
+  "sector": "流通サービス",
+  "industry": "卸売",
+  "employees": 372,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8127": {
+  "summary": "ヤマトインターナショナル株式会社 は、大阪府東大阪市森河内西に本社を置くアパレルメーカーである。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "衣料・履物",
+  "employees": 153,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4750": {
+  "summary": "株式会社ダイサン は、くさび緊結式足場「ビケ足場」の設計・施工付レンタル、ビケ足場・建築金物・仮設機材の製造・販売、住環境に関する製品の販売および施工を営む企業である。",
+  "source": "wiki",
+  "sector": "産業サービス",
+  "industry": "建設・エンジニアリング",
+  "employees": 638,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9170": {
+  "summary": "業種：建設・エンジニアリング（セクター：産業サービス）",
+  "source": "fallback",
+  "sector": "産業サービス",
+  "industry": "建設・エンジニアリング",
+  "employees": null,
+  "exchange": "NAG",
+  "market": "名証"
+ },
+ "3032": {
+  "summary": "株式会社ゴルフ・ドゥ は、埼玉県さいたま市中央区に本社を置く中古ゴルフショップチェーン。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "専門店",
+  "employees": 122,
+  "exchange": "NAG",
+  "market": "名証"
+ },
+ "8165": {
+  "summary": "株式会社千趣会 は、大阪府大阪市北区と東京都台東区に本社（登記上の本店は大阪市北区）を置く大手通信販売会社である。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "ネット小売",
+  "employees": 886,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7114": {
+  "summary": "業種：食品小売（セクター：小売）",
+  "source": "fallback",
+  "sector": "小売",
+  "industry": "食品小売",
+  "employees": 103,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "5858": {
+  "summary": "業種：その他金属・鉱物（セクター：非エネルギー鉱物）",
+  "source": "fallback",
+  "sector": "非エネルギー鉱物",
+  "industry": "その他金属・鉱物",
+  "employees": 808,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "6464": {
+  "summary": "株式会社ツバキ・ナカシマ は、大阪府大阪市中央区にグローバル本社を置く日本の機械・自動車部品メーカー。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "金属加工",
+  "employees": 2447,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2769": {
+  "summary": "ヴィレッジヴァンガード は、愛知県名古屋市名東区に本社を置く株式会社ヴィレッジヴァンガードコーポレーション グループによって展開されている書店。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "専門店",
+  "employees": 330,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7600": {
+  "summary": "株式会社日本エム・ディ・エム は、東京都新宿区市谷台町に本社を置く医療機器メーカー及び商社。",
+  "source": "wiki",
+  "sector": "ヘルステクノロジー",
+  "industry": "医療機器・用品",
+  "employees": 539,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9286": {
+  "summary": "業種：不動産投資信託（REIT）（セクター：金融）",
+  "source": "fallback",
+  "sector": "金融",
+  "industry": "不動産投資信託（REIT）",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2722": {
+  "summary": "業種：放送（セクター：消費者サービス）",
+  "source": "fallback",
+  "sector": "消費者サービス",
+  "industry": "放送",
+  "employees": 177,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3041": {
+  "summary": "株式会社ビューティカダンホールディングス は生花の卸売や生花祭壇の企画・設営を行う企業の持株会社。",
+  "source": "wiki",
+  "sector": "プロセス産業",
+  "industry": "農産物・製粉",
+  "employees": 248,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "509A": {
+  "summary": "業種：投資信託（セクター：その他）",
+  "source": "fallback",
+  "sector": "その他",
+  "industry": "投資信託",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4165": {
+  "summary": "株式会社プレイド は、東京都中央区銀座に本社を置く日本のSaaS企業。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9904": {
+  "summary": "業種：専門店（セクター：小売）",
+  "source": "fallback",
+  "sector": "小売",
+  "industry": "専門店",
+  "employees": 505,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9158": {
+  "summary": "業種：その他商業サービス（セクター：商業サービス）",
+  "source": "fallback",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": 5740,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "6425": {
+  "summary": "株式会社ユニバーサルエンターテインメント は、東京都江東区有明に本社を置く、パチンコ機やパチスロ機、ゲームソフトなど日本の大手製造メーカーである。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "複合企業",
+  "employees": 7004,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8228": {
+  "summary": "株式会社マルイチ産商 は、水産物を中心に、食料品全般を扱う卸売会社。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "食肉・水産・乳製品",
+  "employees": 1227,
+  "exchange": "NAG",
+  "market": "名証"
+ },
+ "3998": {
+  "summary": "業種：その他商業サービス（セクター：商業サービス）",
+  "source": "fallback",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": 104,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "6612": {
+  "summary": "バルミューダ株式会社 は、東京都武蔵野市に本社を置く日本の電機メーカー。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "その他製造",
+  "employees": 104,
+  "exchange": "TSE",
+  "market": "東証グロース"
+ },
+ "3454": {
+  "summary": "業種：証券（セクター：金融）",
+  "source": "fallback",
+  "sector": "金融",
+  "industry": "証券",
+  "employees": 174,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3557": {
+  "summary": "ユナイテッド&コレクティブ株式会社 は、東京都千代田区麹町2-5-1 WeWork 半蔵門 PREX Southに本社を置き、東京23区内を中心に、鶏料理居酒屋「てけてけ」、ハンバ…",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "食品小売",
+  "employees": 198,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4777": {
+  "summary": "株式会社ガーラ は、東京都渋谷区に本社を置く日本の企業で、オンラインゲームサービス提供企業、オンラインゲーム開発企業、コミュニティ・ソリューション企業を擁する持株会社。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 72,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3690": {
+  "summary": "業種：パッケージソフト（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ }
+}
