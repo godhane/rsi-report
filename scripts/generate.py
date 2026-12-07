@@ -26,6 +26,7 @@ DATA_DIR = os.path.join(ROOT, "data")
 HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
 OUT_PATH = os.path.join(DATA_DIR, "data.json")
 INDEX_PATH = os.path.join(ROOT, "index.html")
+ABOUT_PATH = os.path.join(ROOT, "about.html")
 STATS_PATH = os.path.join(ROOT, "stats.html")
 SITEMAP_PATH = os.path.join(ROOT, "sitemap.xml")
 SITE_URL = "https://godhane.github.io/rsi-report/"
@@ -296,6 +297,8 @@ SNAPSHOT_START = "<!-- SEO_SNAPSHOT_START -->"
 SNAPSHOT_END = "<!-- SEO_SNAPSHOT_END -->"
 SUMMARY_START = "<!-- SUMMARY_START -->"
 SUMMARY_END = "<!-- SUMMARY_END -->"
+ABOUT_SUMMARY_START = "<!-- ABOUT_SUMMARY_START -->"
+ABOUT_SUMMARY_END = "<!-- ABOUT_SUMMARY_END -->"
 
 
 def _band_count_summary(by_band):
@@ -405,6 +408,141 @@ def update_daily_summary(summary_text):
     with open(INDEX_PATH, "w", encoding="utf-8") as f:
         f.write(new_page)
     print("  index.html に本日の要約を埋め込み")
+
+
+def _sparkline_svg(daily, points=30):
+    """日足終値のミニ折れ線（インラインSVG）を静的生成する。
+
+    価格履歴が2点未満の銘柄は空文字を返し、呼び出し側で
+    スパークラインなし表示にする（データを捏造しない）。
+    """
+    closes = []
+    for entry in daily or []:
+        if entry and len(entry) > 1 and entry[1] is not None:
+            closes.append(entry[1])
+    closes = closes[-points:]
+    if len(closes) < 2:
+        return ""
+    lo, hi = min(closes), max(closes)
+    w, h, pad = 120, 36, 2
+    span = hi - lo
+    coords = []
+    for i, c in enumerate(closes):
+        x = pad + (w - 2 * pad) * i / (len(closes) - 1)
+        y = h / 2 if span == 0 else pad + (h - 2 * pad) * (1 - (c - lo) / span)
+        coords.append(f"{x:.1f},{y:.1f}")
+    trend = "down" if closes[-1] < closes[0] else "up"
+    return (
+        f'<svg class="spark spark-{trend}" viewBox="0 0 {w} {h}" '
+        'preserveAspectRatio="none" aria-hidden="true">'
+        f'<polyline points="{" ".join(coords)}"/></svg>'
+    )
+
+
+def build_about_card(stocks, report_date):
+    """about.html 冒頭の「本日の売られすぎ銘柄」カードを作る。
+
+    検索で about.html に着地した訪問者が、その日の結果とトップページへの
+    導線を最初に目にできるようにするためのカード。RSIが低い上位5銘柄を
+    銘柄カード（スパークライン・バッジつき）で並べ、数値は実データから算出する。
+    """
+    jp_date = _jp_date(report_date)
+    if not stocks:
+        summary = f"{jp_date}、RSI(14)が20以下の日本株はありませんでした。"
+        return (
+            '<section class="today-card">\n'
+            "    <h2>本日の売られすぎ銘柄</h2>\n"
+            f'    <p class="today-summary">{html.escape(summary)}</p>\n'
+            '    <p class="today-cta"><a class="btn-primary" href="./">本日のRSIレポートを見る →</a></p>\n'
+            "  </section>"
+        )
+
+    sentences = [f"{jp_date}、RSI(14)が20以下の日本株は{len(stocks)}銘柄。"]
+    rsi_values = [st["rsi"] for st in stocks if st.get("rsi") is not None]
+    if rsi_values:
+        lowest = min(rsi_values)
+        lowest_stocks = sorted(
+            (st for st in stocks if st.get("rsi") == lowest),
+            key=lambda st: str(st["code"]),
+        )
+        names = "、".join(str(st["name"]) for st in lowest_stocks)
+        if len(lowest_stocks) == 1:
+            sentences.append(f"最もRSIが低いのは{names}（RSI {lowest:.1f}）。")
+        else:
+            sentences.append(f"最もRSIが低いのは{names}（いずれもRSI {lowest:.1f}）。")
+    summary = "".join(sentences)
+
+    top5 = sorted(
+        stocks,
+        key=lambda st: (
+            st.get("rsi") is None,
+            st.get("rsi") if st.get("rsi") is not None else 0,
+            str(st["code"]),
+        ),
+    )[:5]
+    cards = []
+    for st in top5:
+        rsi = st.get("rsi")
+        rsi_text = f"{rsi:.1f}" if rsi is not None else "—"
+        chg = st.get("change")
+        if chg is None:
+            chg_html = '<span class="sc-change">-</span>'
+        elif chg < 0:
+            chg_html = f'<span class="sc-change down">{chg:+.2f}%</span>'
+        elif chg > 0:
+            chg_html = f'<span class="sc-change up">{chg:+.2f}%</span>'
+        else:
+            chg_html = f'<span class="sc-change">{chg:+.2f}%</span>'
+        spark = _sparkline_svg(st.get("daily"))
+        spark_html = spark if spark else '<div class="spark-empty">価格履歴データなし</div>'
+        risk = st.get("risk") or {}
+        risk_html = (
+            f'<span class="badge {html.escape(str(risk.get("level") or "caution"))}">'
+            f'{html.escape(str(risk.get("label") or "-"))}</span>'
+        )
+        shape_label = (st.get("shape") or {}).get("label")
+        if shape_label:
+            shape_html = f'<span class="badge shape">{html.escape(str(shape_label))}</span>'
+        else:
+            shape_html = '<span class="badge shape-none">データなし</span>'
+        cards.append(
+            '      <a class="stock-card" href="./">\n'
+            f'        <span class="sc-head"><span class="sc-name">{html.escape(str(st["name"]))}</span>'
+            f'<span class="sc-code">{html.escape(str(st["code"]))}</span></span>\n'
+            f'        <span class="sc-rsi"><small>RSI</small> {rsi_text}</span>\n'
+            f'        <span class="sc-price">{_fmt_num(st.get("close"))}円 {chg_html}</span>\n'
+            f"        {spark_html}\n"
+            f'        <span class="sc-badges">{risk_html}{shape_html}</span>\n'
+            "      </a>"
+        )
+    grid = '    <div class="stock-grid">\n' + "\n".join(cards) + "\n    </div>"
+    return (
+        '<section class="today-card">\n'
+        "    <h2>本日の売られすぎ銘柄</h2>\n"
+        f'    <p class="today-summary">{html.escape(summary)}</p>\n'
+        f"{grid}\n"
+        f'    <p class="today-cta"><a class="btn-primary" href="./">全{len(stocks)}銘柄とチャートを見る →</a></p>\n'
+        "  </section>"
+    )
+
+def update_about_card(stocks, report_date):
+    """about.html 冒頭の「本日のレポート」カードを冪等に更新する。"""
+    if not os.path.exists(ABOUT_PATH):
+        print("  [warn] about.html がないため本日のレポートカードをスキップ", file=sys.stderr)
+        return
+    with open(ABOUT_PATH, encoding="utf-8") as f:
+        page = f.read()
+    if ABOUT_SUMMARY_START not in page or ABOUT_SUMMARY_END not in page:
+        print("  [warn] about.html のカードマーカーがないためスキップ", file=sys.stderr)
+        return
+
+    card = build_about_card(stocks, report_date)
+    head, rest = page.split(ABOUT_SUMMARY_START, 1)
+    _, tail = rest.split(ABOUT_SUMMARY_END, 1)
+    new_page = head + ABOUT_SUMMARY_START + "\n  " + card + "\n  " + ABOUT_SUMMARY_END + tail
+    with open(ABOUT_PATH, "w", encoding="utf-8") as f:
+        f.write(new_page)
+    print("  about.html に本日のレポートカードを埋め込み")
 
 
 def write_sitemap(report_date):
@@ -819,7 +957,7 @@ def write_stats_page(stats, report_date):
     risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
     shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
 
-    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-9")]
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-11")]
     parts.append("<body>")
     parts.append('<header class="site-header">')
     parts.append("  <h1>RSIレポート</h1>")
@@ -970,6 +1108,7 @@ def main():
     write_stats_page(stats, report_date)
     write_sitemap(report_date)
     update_daily_summary(summary_text)
+    update_about_card(stocks, report_date)
     update_seo_snapshot(stocks, report_date, out["generated_at"], summary_text)
     print(f"完了: data.json ({len(stocks)}銘柄, 反発記録 {len(rebounds)}件, 追跡中 {tracking_count}銘柄, report_date={report_date})")
 
