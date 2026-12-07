@@ -164,21 +164,119 @@ function stockDetail(s) {
   return `<h4>リスク判定：${s.risk.label}</h4><p>${s.risk.basis}</p>${shape}${chart}`;
 }
 
-function render(data) {
-  document.getElementById("meta").textContent =
-    `レポート日: ${data.report_date} ／ 該当 ${data.count}銘柄 ／ 生成: ${data.generated_at.replace("T", " ").slice(0, 16)}`;
+const RISK_ORDER = { ok: 0, caution: 1, bad: 2, delist: 3 };
+const viewState = { risk: "all", shape: "all", sort: "rsi" };
+let currentData = null;
+
+function matchesFilters(s, state) {
+  if (state.risk !== "all" && s.risk.level !== state.risk) return false;
+  if (state.shape !== "all" && (!s.shape || s.shape.label !== state.shape)) return false;
+  return true;
+}
+
+function filterStocks(stocks, state) {
+  return stocks.filter(s => matchesFilters(s, state));
+}
+
+function numOr(v, fallback) {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+function sortStocks(list, sortKey) {
+  const arr = list.slice();
+  const byCode = (a, b) => String(a.code).localeCompare(String(b.code), "ja");
+  const byRsi = (a, b) => (numOr(a.rsi, Infinity) - numOr(b.rsi, Infinity)) || byCode(a, b);
+  switch (sortKey) {
+    case "change": // 下落が大きい順（騰落率の小さい順）
+      arr.sort((a, b) => (numOr(a.change, Infinity) - numOr(b.change, Infinity)) || byRsi(a, b));
+      break;
+    case "volume": // 出来高が多い順
+      arr.sort((a, b) => (numOr(b.volume, -Infinity) - numOr(a.volume, -Infinity)) || byRsi(a, b));
+      break;
+    case "risk": // 赤旗なし→重い順、同順位はRSI順
+      arr.sort((a, b) => ((RISK_ORDER[a.risk.level] ?? 99) - (RISK_ORDER[b.risk.level] ?? 99)) || byRsi(a, b));
+      break;
+    default: // rsi: 低い順
+      arr.sort(byRsi);
+  }
+  return arr;
+}
+
+function isFiltering(state) {
+  return state.risk !== "all" || state.shape !== "all";
+}
+
+const RISK_LABELS = {
+  ok: "大きな赤旗なし",
+  caution: "財務注意",
+  bad: "決算・財務に悪材料",
+  delist: "廃止・存続リスク",
+};
+const SORT_LABELS = {
+  rsi: "RSI順",
+  change: "騰落率順",
+  volume: "出来高順",
+  risk: "リスク順",
+};
+
+// 折りたたみボタンの表示文。閉じていても現在の条件が分かるようにする
+function controlsLabel(state, shown) {
+  const parts = [];
+  if (state.risk !== "all") parts.push(RISK_LABELS[state.risk] || state.risk);
+  if (state.shape !== "all") parts.push(state.shape);
+  const sortChanged = state.sort !== "rsi";
+  if (parts.length) {
+    let label = `絞り込み中：${parts.join(" × ")}`;
+    if (shown != null) label += `（${shown}銘柄）`;
+    if (sortChanged) label += `・${SORT_LABELS[state.sort] || state.sort}`;
+    return label;
+  }
+  if (sortChanged) return `絞り込み・並び替え（${SORT_LABELS[state.sort] || state.sort}）`;
+  return "絞り込み・並び替え";
+}
+
+function updateToggleLabel(shown) {
+  const labelEl = document.getElementById("controls-toggle-label");
+  const toggle = document.getElementById("controls-toggle");
+  if (labelEl) labelEl.textContent = controlsLabel(viewState, shown);
+  if (toggle) {
+    toggle.classList.toggle("has-conditions", isFiltering(viewState) || viewState.sort !== "rsi");
+  }
+}
+
+function renderBands() {
+  if (!currentData) return;
   const wrap = document.getElementById("bands");
+  // 再描画で開いていた詳細が閉じないよう、開いている銘柄コードを控える
+  const openCodes = new Set();
+  wrap.querySelectorAll(".stock").forEach(el => {
+    const d = el.querySelector(".detail");
+    if (d && d.classList.contains("open")) openCodes.add(el.dataset.code);
+  });
   wrap.innerHTML = "";
+  let shown = 0;
   for (const band of BANDS) {
-    const list = data.stocks.filter(s => s.band === band.key);
-    if (!list.length) continue;
+    const bandStocks = currentData.stocks.filter(s => s.band === band.key);
+    if (!bandStocks.length) continue;
+    const list = sortStocks(filterStocks(bandStocks, viewState), viewState.sort);
+    shown += list.length;
     const sec = document.createElement("section");
     sec.className = "band";
     sec.id = band.id;
-    sec.innerHTML = `<h2>${band.title} <span class="count">${list.length}銘柄</span></h2>`;
+    const countText = isFiltering(viewState)
+      ? `${list.length}銘柄（全${bandStocks.length}銘柄中）`
+      : `${list.length}銘柄`;
+    sec.innerHTML = `<h2>${band.title} <span class="count">${countText}</span></h2>`;
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "band-empty";
+      empty.textContent = "該当なし（この帯には、選択した条件に合う銘柄がありません）";
+      sec.appendChild(empty);
+    }
     for (const s of list) {
       const el = document.createElement("div");
       el.className = "stock";
+      el.dataset.code = s.code;
       const shapeBadge = s.shape ? `<span class="badge shape">${s.shape.label}</span>` : "";
       el.innerHTML = `
         <button class="stock-row" aria-expanded="false">
@@ -202,9 +300,99 @@ function render(data) {
         if (open) setupChart(el, s);
       });
       sec.appendChild(el);
+      if (openCodes.has(s.code)) {
+        detail.classList.add("open");
+        row.setAttribute("aria-expanded", "true");
+        el.querySelector(".caret").textContent = "▴";
+        setupChart(el, s);
+      }
     }
     wrap.appendChild(sec);
   }
+  const countEl = document.getElementById("filter-count");
+  if (countEl) {
+    countEl.textContent = `全${currentData.stocks.length}銘柄中 ${shown}銘柄を表示`;
+  }
+  updateToggleLabel(shown);
+}
+
+// チップに該当件数を表示する（条件単体の件数。PCサイドカラムで特に有効）
+function updateChipCounts() {
+  if (!currentData) return;
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    let span = chip.querySelector(".chip-count");
+    if (!span) {
+      span = document.createElement("span");
+      span.className = "chip-count";
+      chip.appendChild(span);
+    }
+    const v = chip.dataset.value;
+    let n;
+    if (v === "all") n = currentData.stocks.length;
+    else if (chip.dataset.group === "risk") n = currentData.stocks.filter(s => s.risk.level === v).length;
+    else n = currentData.stocks.filter(s => s.shape && s.shape.label === v).length;
+    span.textContent = n;
+  });
+}
+
+function syncChips() {
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    const active = viewState[chip.dataset.group] === chip.dataset.value;
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
+function setupControls() {
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const group = chip.dataset.group;
+      const value = chip.dataset.value;
+      // 選択中のチップをもう一度押すと「すべて」に戻す
+      viewState[group] = (viewState[group] === value && value !== "all") ? "all" : value;
+      syncChips();
+      renderBands();
+    });
+  });
+  const select = document.getElementById("sort-select");
+  if (select) {
+    select.addEventListener("change", () => {
+      viewState.sort = select.value;
+      renderBands();
+    });
+  }
+  const toggle = document.getElementById("controls-toggle");
+  const panel = document.getElementById("controls-panel");
+  if (toggle && panel) {
+    toggle.addEventListener("click", () => {
+      const open = panel.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.setAttribute("aria-hidden", open ? "false" : "true");
+      const caret = toggle.querySelector(".controls-toggle-caret");
+      if (caret) caret.textContent = open ? "▴" : "▾";
+    });
+  }
+  const reset = document.getElementById("controls-reset");
+  if (reset) {
+    reset.addEventListener("click", () => {
+      viewState.risk = "all";
+      viewState.shape = "all";
+      viewState.sort = "rsi";
+      if (select) select.value = "rsi";
+      syncChips();
+      renderBands();
+    });
+  }
+  syncChips();
+  updateToggleLabel(null);
+}
+
+function render(data) {
+  currentData = data;
+  document.getElementById("meta").textContent =
+    `レポート日: ${data.report_date} ／ 該当 ${data.count}銘柄 ／ 生成: ${data.generated_at.replace("T", " ").slice(0, 16)}`;
+  updateChipCounts();
+  renderBands();
   renderRebounds(data);
 }
 
@@ -225,7 +413,8 @@ function setupChart(el, s) {
     el.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.t === kind));
   };
   el.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => show(b.dataset.t)));
-  requestAnimationFrame(() => show("daily"));
+  const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => cb();
+  raf(() => show("daily"));
 }
 
 function reboundDetail(r) {
@@ -271,7 +460,14 @@ function renderRebounds(data) {
   }
 }
 
-fetch("data/data.json")
-  .then(r => r.json())
-  .then(render)
-  .catch(e => { document.getElementById("meta").textContent = "データの読み込みに失敗しました: " + e; });
+if (typeof document !== "undefined") {
+  setupControls();
+  fetch("data/data.json")
+    .then(r => r.json())
+    .then(render)
+    .catch(e => { document.getElementById("meta").textContent = "データの読み込みに失敗しました: " + e; });
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { BANDS, RISK_ORDER, viewState, matchesFilters, filterStocks, sortStocks, isFiltering, controlsLabel };
+}
