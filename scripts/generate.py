@@ -18,6 +18,9 @@ import os
 import re
 import sys
 import time
+import unicodedata
+import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -32,6 +35,7 @@ SITEMAP_PATH = os.path.join(ROOT, "sitemap.xml")
 SITE_URL = "https://godhane.github.io/rsi-report/"
 REPORT_DIR = os.path.join(ROOT, "report")
 ARCHIVES_PATH = os.path.join(DATA_DIR, "archives.json")
+PROFILES_PATH = os.path.join(DATA_DIR, "profiles.json")
 
 # Google Analytics 4 の測定ID (例: "G-XXXXXXXXXX")。空文字なら GA は無効。
 # ID を取得したらここに入れて再実行すれば、全ページに計測タグが入る。
@@ -69,6 +73,7 @@ TV_COLUMNS = [
     "name", "description", "close", "change", "RSI", "volume",
     "market_cap_basic", "debt_to_equity", "current_ratio",
     "net_income_ttm", "earnings_per_share_diluted_ttm", "return_on_equity",
+    "sector", "industry", "number_of_employees", "exchange",
 ]
 
 
@@ -208,6 +213,353 @@ def band_of(rsi):
 
 
 # ---------------------------------------------------------------------------
+# 企業概要 (詳細パネル用)
+# 事業内容の短文は日本語Wikipediaの冒頭1文、取れない銘柄は業種ベースの一文。
+# 取得結果は data/profiles.json にキャッシュし、既存分は再取得しない。
+# ---------------------------------------------------------------------------
+SECTOR_JA = {
+    "Commercial Services": "商業サービス",
+    "Communications": "通信",
+    "Consumer Durables": "耐久消費財",
+    "Consumer Non-Durables": "非耐久消費財",
+    "Consumer Services": "消費者サービス",
+    "Distribution Services": "流通サービス",
+    "Electronic Technology": "電子技術",
+    "Energy Minerals": "エネルギー鉱物",
+    "Finance": "金融",
+    "Government": "政府",
+    "Health Services": "ヘルスケアサービス",
+    "Health Technology": "ヘルステクノロジー",
+    "Industrial Services": "産業サービス",
+    "Miscellaneous": "その他",
+    "Non-Energy Minerals": "非エネルギー鉱物",
+    "Process Industries": "プロセス産業",
+    "Producer Manufacturing": "製造業",
+    "Retail Trade": "小売",
+    "Technology Services": "テクノロジーサービス",
+    "Transportation": "運輸",
+    "Utilities": "公益事業",
+}
+
+INDUSTRY_JA = {
+    "Advertising": "広告",
+    "Aerospace & Defense": "航空宇宙・防衛",
+    "Agricultural Commodities/Milling": "農産物・製粉",
+    "Air Freight/Couriers": "航空貨物・宅配",
+    "Airlines": "航空",
+    "Aluminum": "アルミニウム",
+    "Apparel/Footwear": "衣料・履物",
+    "Apparel/Footwear Retail": "衣料品小売",
+    "Auto Parts: OEM": "自動車部品",
+    "Beverages: Alcoholic": "酒類",
+    "Beverages: Non-Alcoholic": "清涼飲料",
+    "Biotechnology": "バイオテクノロジー",
+    "Broadcasting": "放送",
+    "Building Products": "建築資材",
+    "Cable/Satellite TV": "ケーブル・衛星放送",
+    "Casinos/Gaming": "カジノ・ゲーム",
+    "Catalog/Specialty Distribution": "カタログ・専門流通",
+    "Chemicals: Agricultural": "農業化学",
+    "Chemicals: Major Diversified": "総合化学",
+    "Chemicals: Specialty": "特殊化学",
+    "Coal": "石炭",
+    "Computer Communications": "コンピュータ通信",
+    "Computer Peripherals": "コンピュータ周辺機器",
+    "Computer Processing Hardware": "コンピュータ処理機器",
+    "Construction Materials": "建設資材",
+    "Consumer Electronics": "家電",
+    "Containers/Packaging": "容器・包装",
+    "Contract Drilling": "掘削請負",
+    "Data Processing Services": "データ処理サービス",
+    "Department Stores": "百貨店",
+    "Discount Stores": "ディスカウントストア",
+    "Diversified Commercial Services": "総合商業サービス",
+    "Drugstore Chains": "ドラッグストア",
+    "Educational Services": "教育サービス",
+    "Electric Utilities": "電力",
+    "Electrical Products": "電気製品",
+    "Electronic Components": "電子部品",
+    "Electronic Equipment/Instruments": "電子機器・計測",
+    "Electronic Production Equipment": "電子製造装置",
+    "Electronics Distributors": "電子部品卸売",
+    "Electronics/Appliance Stores": "家電量販",
+    "Engineering & Construction": "建設・エンジニアリング",
+    "Environmental Services": "環境サービス",
+    "Finance/Rental/Leasing": "金融・リース",
+    "Financial Conglomerates": "金融コングロマリット",
+    "Financial Publishing/Services": "金融情報サービス",
+    "Food Distributors": "食品卸売",
+    "Food Retail": "食品小売",
+    "Food: Major Diversified": "総合食品",
+    "Food: Meat/Fish/Dairy": "食肉・水産・乳製品",
+    "Food: Specialty/Candy": "食品・菓子",
+    "Forest Products": "林産物",
+    "Gas Distributors": "ガス",
+    "Home Furnishings": "家具・インテリア",
+    "Home Improvement Chains": "ホームセンター",
+    "Homebuilding": "住宅建設",
+    "Hospitals/Nursing Management": "病院・介護",
+    "Hotels/Resorts/Cruise lines": "ホテル・リゾート",
+    "Household/Personal Care": "日用品・パーソナルケア",
+    "Industrial Conglomerates": "複合企業",
+    "Industrial Machinery": "産業機械",
+    "Information Technology Services": "ITサービス",
+    "Insurance Brokers/Services": "保険代理・サービス",
+    "Integrated Oil": "石油総合",
+    "Internet Retail": "ネット小売",
+    "Internet Software/Services": "インターネットサービス",
+    "Investment Banks/Brokers": "証券",
+    "Investment Managers": "資産運用",
+    "Investment Trusts/Mutual Funds": "投資信託",
+    "Life/Health Insurance": "生命・医療保険",
+    "Major Banks": "大手銀行",
+    "Marine Shipping": "海運",
+    "Media Conglomerates": "メディア複合",
+    "Medical Distributors": "医療卸売",
+    "Medical Specialties": "医療機器・用品",
+    "Medical/Nursing Services": "医療・介護サービス",
+    "Metal Fabrication": "金属加工",
+    "Miscellaneous Commercial Services": "その他商業サービス",
+    "Miscellaneous Manufacturing": "その他製造",
+    "Motor Vehicles": "自動車",
+    "Movies/Entertainment": "映画・エンタメ",
+    "Multi-Line Insurance": "損害保険総合",
+    "Office Equipment/Supplies": "オフィス機器",
+    "Oil & Gas Pipelines": "石油・ガスパイプライン",
+    "Oil & Gas Production": "石油・ガス生産",
+    "Oil Refining/Marketing": "石油精製・販売",
+    "Other Consumer Services": "その他消費者サービス",
+    "Other Metals/Minerals": "その他金属・鉱物",
+    "Other Transportation": "その他運輸",
+    "Packaged Software": "パッケージソフト",
+    "Personnel Services": "人材サービス",
+    "Pharmaceuticals: Generic": "ジェネリック医薬品",
+    "Pharmaceuticals: Major": "大手製薬",
+    "Pharmaceuticals: Other": "その他医薬品",
+    "Precious Metals": "貴金属",
+    "Professional Services": "専門サービス",
+    "Property/Casualty Insurance": "損害保険",
+    "Publishing": "出版",
+    "Pulp & Paper": "紙・パルプ",
+    "Railroads": "鉄道",
+    "Real Estate Development": "不動産開発",
+    "Real Estate Investment Trusts": "不動産投資信託（REIT）",
+    "Recreational Products": "レジャー用品",
+    "Regional Banks": "地方銀行",
+    "Restaurants": "飲食店",
+    "Savings Banks": "貯蓄銀行",
+    "Semiconductor Equipment": "半導体製造装置",
+    "Semiconductors": "半導体",
+    "Services to the Health Industry": "医療関連サービス",
+    "Specialty Insurance": "専門保険",
+    "Specialty Stores": "専門店",
+    "Specialty Telecommunications": "専門通信",
+    "Steel": "鉄鋼",
+    "Telecommunications Equipment": "通信機器",
+    "Textiles": "繊維",
+    "Tobacco": "たばこ",
+    "Tools & Hardware": "工具・金物",
+    "Trucking": "トラック運送",
+    "Trucks/Construction/Farm Machinery": "トラック・建設・農業機械",
+    "Wholesale Distributors": "卸売",
+    "Wireless Telecommunications": "無線通信",
+}
+
+WIKI_UA = {"User-Agent": "RSIReport/1.0 (https://godhane.github.io/rsi-report/; stock screening site)",
+           "Accept": "application/json"}
+COMPANY_KEYWORDS = ["株式会社", "会社", "本社", "企業", "メーカー", "法人", "銀行", "証券", "保険", "運営", "事業"]
+
+
+def market_label(s):
+    """市場区分の表示名。銘柄名の市場プレフィックス（Ｐ−等）があれば優先する。"""
+    desc = s.get("description") or ""
+    for prefix, label in (("Ｐ−", "東証プライム"), ("Ｓ−", "東証スタンダード"),
+                          ("Ｇ−", "東証グロース"), ("P-", "東証プライム"),
+                          ("S-", "東証スタンダード"), ("G-", "東証グロース")):
+        if desc.startswith(prefix):
+            return label
+    return {"TSE": "東証", "NAG": "名証", "FSE": "福証", "SSE": "札証"}.get(
+        s.get("exchange"), s.get("exchange"))
+
+
+def _wiki_get(url):
+    """Wikipedia JSON取得。戻り値 (data|None, err) err は None/'notfound'/'error'。"""
+    req = urllib.request.Request(url, headers=WIKI_UA)
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r:
+            return json.loads(r.read().decode("utf-8")), None
+    except urllib.error.HTTPError as e:
+        return None, "notfound" if e.code == 404 else "error"
+    except Exception:
+        return None, "error"
+
+
+def _first_sentence(extract):
+    text = re.sub(r"\[\d+\]", "", re.sub(r"\s+", " ", extract or "")).strip()
+    if not text:
+        return None
+    idx = text.find("。")
+    sent = text[:idx + 1] if idx >= 0 else text
+    if len(sent) > 90:
+        sent = sent[:90].rstrip("、") + "…"
+    return sent
+
+
+def _name_variants(name):
+    """記事照合用の銘柄名バリアント（全半角・接尾辞の揺れを吸収する）。"""
+    n = unicodedata.normalize("NFKC", str(name)).strip()
+    core = re.sub(r"^(株式会社|有限会社)", "", n)
+    core = re.sub(r"(株式会社|ホールディングス|コーポレーション)$", "", core)
+    variants = {n, core, core.rstrip("Jj"), core.replace("・", ""),
+                core.replace("&", "＆"), core.replace("＆", "&")}
+    if n.endswith("J"):
+        variants.add(n[:-1] + "ジャパン")  # 例: イーエムネットJ → イーエムネットジャパン
+    return {v for v in variants if len(v) >= 2}
+
+
+def _is_company_sentence(sent, variants):
+    """文の主語がその会社自体かを判定する（同名の別対象の誤取得防止）。
+
+    「ガーラ湯沢スキー場は…」のような別対象の文は、銘柄名の直後に
+    別の語が続くため主語パターンに一致せず棄却される。
+    """
+    if not any(k in sent for k in COMPANY_KEYWORDS):
+        return False
+    for v in sorted(variants, key=len, reverse=True):
+        pat = r"^(株式会社)?" + re.escape(v) + r"(株式会社)?(（[^）]*）)?\s*は"
+        if re.match(pat, sent):
+            return True
+    return False
+
+
+def _wiki_sentence_from_title(title, variants):
+    """記事タイトルから企業概要の1文を取る。戻り値 (sentence|None, err)。"""
+    url = "https://ja.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title, safe="")
+    data, err = _wiki_get(url)
+    if err or not data:
+        return None, err
+    if data.get("type") == "disambiguation":
+        return None, None
+    sent = _first_sentence(data.get("extract"))
+    if not sent:
+        return None, None
+    # 誤取得防止: 文の主語がその会社自体であること
+    if not _is_company_sentence(sent, variants):
+        return None, None
+    return sent, None
+
+
+def fetch_wiki_summary(name):
+    """銘柄名からWikipediaの企業概要1文を探す。
+
+    戻り値 (sentence|None, status)。status は 'ok'/'notfound'/'error'。
+    ネットワーク起因の失敗は 'error' としてキャッシュせず次回再試行する。
+    """
+    nfkc = unicodedata.normalize("NFKC", str(name)).strip()
+    variants = _name_variants(name)
+    saw_error = False
+
+    candidates = []
+    core = sorted(variants, key=len, reverse=True)[0] if variants else nfkc
+    for t in (name, f"{name}株式会社", f"株式会社{name}", nfkc, f"{nfkc}株式会社",
+              f"株式会社{nfkc}", f"{nfkc} (企業)", f"{core} (企業)"):
+        if t and t not in candidates:
+            candidates.append(t)
+    for title in candidates:
+        sent, err = _wiki_sentence_from_title(title, variants)
+        time.sleep(0.15)
+        if sent:
+            return sent, "ok"
+        if err == "error":
+            saw_error = True
+
+    # 曖昧さ回避や表記揺れ対策: 検索APIで企業記事を探す
+    for query in (f"{nfkc} 株式会社", f"{nfkc} 企業"):
+        url = ("https://ja.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=5&srsearch="
+               + urllib.parse.quote(query, safe=""))
+        data, err = _wiki_get(url)
+        time.sleep(0.15)
+        if err == "error":
+            saw_error = True
+            continue
+        results = ((data or {}).get("query") or {}).get("search") or []
+        for item in results:
+            sent, err = _wiki_sentence_from_title(item.get("title") or "", variants)
+            time.sleep(0.15)
+            if sent:
+                return sent, "ok"
+            if err == "error":
+                saw_error = True
+        if results:
+            break
+    return None, "error" if saw_error else "notfound"
+
+
+def _fallback_summary(sector_ja, industry_ja):
+    if industry_ja and sector_ja:
+        return f"業種：{industry_ja}（セクター：{sector_ja}）"
+    if industry_ja:
+        return f"業種：{industry_ja}"
+    if sector_ja:
+        return f"セクター：{sector_ja}"
+    return None
+
+
+def load_profiles():
+    if os.path.exists(PROFILES_PATH):
+        with open(PROFILES_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def attach_profiles(stocks):
+    """各銘柄に企業概要 (profile) を付ける。Wikipedia取得分はキャッシュする。"""
+    profiles = load_profiles()
+    fetched = wiki_n = fallback_n = 0
+    for st in stocks:
+        code = str(st["code"])
+        sector_raw = st.pop("_sector", None)
+        industry_raw = st.pop("_industry", None)
+        employees = st.pop("_employees", None)
+        exchange = st.pop("_exchange", None)
+        market = st.pop("_market", None)
+        sector_ja = SECTOR_JA.get(sector_raw, sector_raw)
+        industry_ja = INDUSTRY_JA.get(industry_raw, industry_raw)
+
+        cached = profiles.get(code) or {}
+        summary = cached.get("summary")
+        source = cached.get("source")
+        if not summary:
+            fetched += 1
+            sentence, status = fetch_wiki_summary(st["name"])
+            if sentence:
+                summary, source = sentence, "wiki"
+            else:
+                summary, source = _fallback_summary(sector_ja, industry_ja), "fallback"
+            if status != "error":
+                profiles[code] = {"summary": summary, "source": source}
+            else:
+                print(f"  [warn] 企業概要の取得に失敗 {code} {st['name']}（次回再試行）", file=sys.stderr)
+        # メタ情報は毎回のスクリーニング値で更新する（概要文はキャッシュ優先）
+        if code in profiles:
+            profiles[code].update({"sector": sector_ja, "industry": industry_ja,
+                                   "employees": employees, "exchange": exchange, "market": market})
+        if summary:
+            if source == "wiki":
+                wiki_n += 1
+            else:
+                fallback_n += 1
+            st["profile"] = {"summary": summary, "industry": industry_ja, "sector": sector_ja,
+                             "market": market, "employees": employees, "source": source}
+        else:
+            st["profile"] = None
+    with open(PROFILES_PATH, "w", encoding="utf-8") as f:
+        json.dump(profiles, f, ensure_ascii=False, indent=1)
+    print(f"  企業概要: Wikipedia {wiki_n}件 / 業種フォールバック {fallback_n}件"
+          f"（今回の新規取得 {fetched}件、キャッシュ {len(profiles)}件）")
+
+
+# ---------------------------------------------------------------------------
 # その後上昇・急騰銘柄 (history.json ベースの2週間追跡)
 # ---------------------------------------------------------------------------
 def load_history():
@@ -337,6 +689,66 @@ def _previous_report_codes(report_date, history):
         return None, set()
     previous_date = previous_date or previous_dates[-1]
     return previous_date, {e["code"] for e in entries if e.get("date") == previous_date}
+
+
+def _codes_by_date(report_date, current_codes, history):
+    """日付 -> その日の最終レポート銘柄コード集合 を作る。
+
+    アーカイブ（archives.json の codes、無ければ日別アーカイブHTML）を正本とし、
+    アーカイブに無い日（アーカイブ開始前など）は history.json のその日の銘柄で補う。
+    当日分は現在のスクリーニング結果を使う。
+    """
+    by_date = {}
+    for entry in load_archives():
+        d = entry.get("date")
+        if not d or d >= report_date:
+            continue
+        codes = entry.get("codes")
+        if isinstance(codes, list) and codes:
+            by_date[d] = {str(code) for code in codes}
+            continue
+        archive_path = os.path.join(REPORT_DIR, f"{d}.html")
+        if os.path.exists(archive_path):
+            with open(archive_path, encoding="utf-8") as f:
+                found = re.findall(r"<tr><td>([^<]+)</td>", f.read())
+            if found:
+                by_date[d] = set(found)
+    hist_by_date = {}
+    for e in (history or {}).get("entries", []):
+        d = e.get("date")
+        if d and d < report_date:
+            hist_by_date.setdefault(d, set()).add(e["code"])
+    for d, codes in hist_by_date.items():
+        by_date.setdefault(d, codes)
+    by_date[report_date] = {str(code) for code in current_codes}
+    return by_date
+
+
+def compute_ranked_in(stocks, report_date, history):
+    """各銘柄のランクイン日（現在の連続掲載の開始日）と isNew を付ける。
+
+    レポート日から日付を遡り、連続して掲載されている最古の日をランクイン日とする。
+    アーカイブ開始前まで連続している銘柄は history.json の記録で遡る。
+    前日以前の記録が一切ない場合は新規とは判定しない（isNew=false）。
+    """
+    by_date = _codes_by_date(report_date, [st["code"] for st in stocks], history)
+    dates = sorted(by_date)
+    idx = dates.index(report_date)
+    for st in stocks:
+        code = str(st["code"])
+        ranked = None
+        i = idx
+        while i >= 0 and code in by_date[dates[i]]:
+            ranked = dates[i]
+            i -= 1
+        st["rankedIn"] = ranked
+        # 連続掲載日数: ランクイン当日を1日目とするカレンダー日数
+        st["daysListed"] = (
+            (date.fromisoformat(report_date) - date.fromisoformat(ranked)).days + 1
+            if ranked else None
+        )
+        st["isNew"] = bool(ranked == report_date and idx > 0)
+    return by_date
 
 
 def build_daily_summary(stocks, report_date, history):
@@ -601,7 +1013,7 @@ def _band_tables_html(stocks):
             parts.append(
                 "<tr>"
                 f"<td>{html.escape(str(st['code']))}</td>"
-                f"<td>{html.escape(str(st['name']))}</td>"
+                f"<td>{html.escape(str(st['name']))}{'（NEW）' if st.get('isNew') else ''}</td>"
                 f"<td class=\"num\">{_fmt_num(st.get('rsi'), 1)}</td>"
                 f"<td class=\"num\">{_fmt_num(st.get('close'))}</td>"
                 f"<td class=\"num\">{chg_str}</td>"
@@ -957,7 +1369,7 @@ def write_stats_page(stats, report_date):
     risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
     shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
 
-    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-11")]
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-13")]
     parts.append("<body>")
     parts.append('<header class="site-header">')
     parts.append("  <h1>RSIレポート</h1>")
@@ -1048,6 +1460,9 @@ def main():
             "shape": judge_shape(daily_full),
             "daily": [[d, c, v] for d, c, v in daily],
             "weekly": [[d, c] for d, c, _ in weekly],
+            "_sector": s.get("sector"), "_industry": s.get("industry"),
+            "_employees": s.get("number_of_employees"), "_exchange": s.get("exchange"),
+            "_market": market_label(s),
         })
         print(f"  {code} {name}: daily={len(daily)} weekly={len(weekly)} shape={(stocks[-1]['shape'] or {}).get('label')}")
 
@@ -1056,6 +1471,15 @@ def main():
 
     # history.json に本日分を追記 (同一 code+date は重複させない)
     history = load_history()
+
+    # ランクイン日と新規判定: アーカイブ（＋開始前はhistory）を遡って連続掲載の
+    # 開始日を求める。新規判定は要約文の「新たに加わったのは」と同じ前日比較になる。
+    compute_ranked_in(stocks, report_date, history)
+    print(f"  新規ランクイン: {sum(1 for st in stocks if st['isNew'])}銘柄")
+
+    # 企業概要: Wikipediaの1文（キャッシュあり）または業種フォールバック
+    attach_profiles(stocks)
+
     seen = {(e["code"], e["date"]) for e in history["entries"]}
     for st in stocks:
         key = (st["code"], report_date)
