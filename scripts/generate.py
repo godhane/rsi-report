@@ -1369,7 +1369,7 @@ def write_stats_page(stats, report_date):
     risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
     shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
 
-    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-13")]
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-14")]
     parts.append("<body>")
     parts.append('<header class="site-header">')
     parts.append("  <h1>RSIレポート</h1>")
