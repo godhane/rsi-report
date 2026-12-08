@@ -313,5 +313,41 @@
   "employees": null,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "7071": {
+  "summary": "業種：医療・介護サービス（セクター：ヘルスケアサービス）",
+  "source": "fallback",
+  "sector": "ヘルスケアサービス",
+  "industry": "医療・介護サービス",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2428": {
+  "summary": "ウェルネット株式会社 は、北海道札幌市中央区と東京都港区に本社を置く企業。",
+  "source": "wiki",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": 137,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "519A": {
+  "summary": "業種：パッケージソフト（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8230": {
+  "summary": "株式会社はせがわは、仏壇・仏具・墓石等を専門とする会社。",
+  "source": "wiki",
+  "sector": "非エネルギー鉱物",
+  "industry": "建設資材",
+  "employees": 834,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
