@@ -127,7 +127,7 @@ html{scroll-behavior:smooth}
 .sort-row select{font:inherit;font-size:14px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
 .filter-count{color:var(--muted);font-size:13px;font-family:"Noto Sans Mono",monospace}
 .band-empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--muted);font-size:14px}
-@media (max-width:600px){ .vol{display:none} canvas.chart{height:180px} .site-nav{position:static;max-width:none;justify-content:flex-start;margin-bottom:10px} }
+@media (max-width:600px){ .stock-row{gap:8px} .stock-main{min-width:120px} .vol{font-size:11px;white-space:nowrap} canvas.chart{height:180px} .site-nav{position:static;max-width:none;justify-content:flex-start;margin-bottom:10px} }
 /* PC表示（1024px以上）：左サイドカラムに絞り込み常時表示、右に要約・銘柄・急騰 */
 @media (min-width:1024px){
   .site-header{max-width:1200px}
