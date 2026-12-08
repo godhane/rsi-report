@@ -349,5 +349,23 @@
   "employees": 834,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "2928": {
+  "summary": "RIZAPグループ株式会社 は、東京都新宿区に本社を置く、健康食品やダイエット食品の製造・販売、スポーツクラブ経営などを行っている子会社を総括する持株会社。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "複合企業",
+  "employees": 4204,
+  "exchange": "SAPSE",
+  "market": "SAPSE"
+ },
+ "9282": {
+  "summary": "業種：不動産投資信託（REIT）（セクター：金融）",
+  "source": "fallback",
+  "sector": "金融",
+  "industry": "不動産投資信託（REIT）",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
