@@ -387,6 +387,37 @@ function syncChips() {
   });
 }
 
+function setupHeaderNav() {
+  const toggle = document.getElementById("nav-toggle");
+  const nav = document.getElementById("site-nav");
+  if (!toggle || !nav) return;
+  const setOpen = (open) => {
+    nav.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+    const icon = toggle.querySelector(".nav-toggle-icon");
+    if (icon) icon.textContent = open ? "✕" : "☰";
+  };
+  toggle.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
+  nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && nav.classList.contains("open")) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  try {
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      const media = window.matchMedia("(min-width: 601px)");
+      const onChange = event => { if (event.matches) setOpen(false); };
+      if (media.addEventListener) media.addEventListener("change", onChange);
+      else if (media.addListener) media.addListener(onChange);
+    }
+  } catch (_) {
+    // matchMedia が使えない環境でも、ボタンによる開閉はそのまま使える
+  }
+}
+
 function setupControls() {
   document.querySelectorAll(".chip[data-group]").forEach(chip => {
     chip.addEventListener("click", () => {
@@ -505,13 +536,17 @@ function renderRebounds(data) {
 }
 
 if (typeof document !== "undefined") {
+  setupHeaderNav();
   setupControls();
-  fetch("data/data.json")
-    .then(r => r.json())
-    .then(render)
-    .catch(e => { document.getElementById("meta").textContent = "データの読み込みに失敗しました: " + e; });
+  // about.html など銘柄一覧のないページでは、ナビ開閉だけを有効にしてデータ取得はしない
+  if (document.getElementById("bands") && document.getElementById("meta")) {
+    fetch("data/data.json")
+      .then(r => r.json())
+      .then(render)
+      .catch(e => { document.getElementById("meta").textContent = "データの読み込みに失敗しました: " + e; });
+  }
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { BANDS, RISK_ORDER, viewState, matchesFilters, filterStocks, sortStocks, isFiltering, controlsLabel };
+  module.exports = { BANDS, RISK_ORDER, viewState, matchesFilters, filterStocks, sortStocks, isFiltering, controlsLabel, setupHeaderNav };
 }
