@@ -1369,7 +1369,7 @@ def write_stats_page(stats, report_date):
     risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
     shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
 
-    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-16")]
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-17")]
     parts.append("<body>")
     parts.append('<header class="site-header">')
     parts.append("  <h1>RSIレポート</h1>")
@@ -1417,6 +1417,8 @@ def write_stats_page(stats, report_date):
                  "投資判断はご自身の責任でお願いします。</p>")
     parts.append('<p><a href="index.html">トップページ（本日のレポート）</a> ／ '
                  '<a href="about.html">このサイトについて・RSIの解説</a></p>')
+    parts.append('<p>関連サイト：<a href="https://godhane.github.io/rsi-report-us/">'
+                 '米国版 RSI Report US（米国株の売られすぎ銘柄一覧）</a></p>')
     parts.append("</article>")
     parts.append("</main>")
     parts.append("</body>")

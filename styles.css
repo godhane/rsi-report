@@ -207,3 +207,9 @@ html{scroll-behavior:smooth}
 .btn-top:hover{background:#eef4ff}
 .back-to-top{margin:26px 0 4px;text-align:center}
 @media (max-width:600px){ .today-card{padding:16px 14px} .btn-primary{display:block;text-align:center} }
+
+/* 米国版への相互リンク */
+.us-link{margin-top:2px}
+.us-link a{color:var(--accent);font-weight:700;text-decoration:none}
+.us-link a:hover{text-decoration:underline}
+footer h3{margin-top:14px}
