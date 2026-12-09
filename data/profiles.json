@@ -367,5 +367,41 @@
   "employees": null,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "8560": {
+  "summary": "株式会社宮崎太陽銀行 は、宮崎県宮崎市に本店を置く第二地方銀行。",
+  "source": "wiki",
+  "sector": "金融",
+  "industry": "大手銀行",
+  "employees": 570,
+  "exchange": "FSE",
+  "market": "福証"
+ },
+ "7879": {
+  "summary": "株式会社ノダ は、建材製品（内装材・外装下地材・住宅機器他）、繊維板、合板の製造、輸入、加工および販売を行う企業。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "建築資材",
+  "employees": 1798,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3900": {
+  "summary": "株式会社クラウドワークス は、東京都港区に本社を置く日本の企業。",
+  "source": "wiki",
+  "sector": "商業サービス",
+  "industry": "人材サービス",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8559": {
+  "summary": "株式会社豊和銀行 は、大分県大分市に本店を置く第二地方銀行。",
+  "source": "wiki",
+  "sector": "金融",
+  "industry": "大手銀行",
+  "employees": 509,
+  "exchange": "FSE",
+  "market": "福証"
  }
 }
