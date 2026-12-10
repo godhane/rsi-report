@@ -403,5 +403,14 @@
   "employees": 509,
   "exchange": "FSE",
   "market": "福証"
+ },
+ "4263": {
+  "summary": "業種：バイオテクノロジー（セクター：ヘルステクノロジー）",
+  "source": "fallback",
+  "sector": "ヘルステクノロジー",
+  "industry": "バイオテクノロジー",
+  "employees": 50,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
