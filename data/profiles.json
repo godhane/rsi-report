@@ -412,5 +412,32 @@
   "employees": 50,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "7494": {
+  "summary": "株式会社コナカ は、紳士服量販店「紳士服コナカ」などを展開する日本の企業である。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "衣料品小売",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3306": {
+  "summary": "SEIMAホールディングス株式会社 は、 富山県砺波市に本店、神戸市中央区に本社を置く黄麻製品・包装資材などの輸出入・製造を行なう商社。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "食品・菓子",
+  "employees": 78,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4016": {
+  "summary": "業種：ITサービス（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "ITサービス",
+  "employees": 382,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
