@@ -466,5 +466,32 @@
   "employees": 13,
   "exchange": "NAG",
   "market": "名証"
+ },
+ "664A": {
+  "summary": "株式会社TOKIUM は、東京都中央区に本社を置く、経理領域のAIエージェントおよび関連サービスを提供する日本の企業である。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 278,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2978": {
+  "summary": "株式会社ツクルバ は、東京都渋谷区に本社を置き、ITを活用した中古・リノベーション住宅の流通プラットフォーム「cowcamo（カウカモ）」事業などを行う日本の企業。",
+  "source": "wiki",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": 289,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "6233": {
+  "summary": "KLASS株式会社 は、兵庫県たつの市に本社を置き、自動壁紙糊付機やコンピュータ式畳製造システム、特殊機能畳、みそ汁などのディスペンサーの製造・販売を行う企業である。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "産業機械",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
