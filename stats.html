@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261207-17">
+<link rel="stylesheet" href="styles.css?v=20261207-18">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-H7MF8HDYBN"></script>
 <script>
 window.dataLayer = window.dataLayer || [];
@@ -42,7 +42,7 @@ gtag('config', 'G-H7MF8HDYBN');
 <tr><td>RSI 15〜20</td><td class="num">11</td><td class="num">5</td><td class="num">45.5%</td><td class="num">+8.0%</td></tr>
 </tbody></table>
 <h2>リスクバッジ別</h2>
-<p>底値時点のリスクバッジで分類しています（底値時点の判定を取得できない場合は最新の判定を用い、それもない場合は「判定なし」としています）。</p>
+<p>底値時点のリスクバッジで分類しています（底時点の記録がない場合は日別アーカイブやJPXの監理銘柄リストで確認し、それもできない場合は最新の判定を用いています。それでも取得できない場合は「判定なし」としています）。</p>
 <table><thead><tr><th>区分</th><th class="num">追跡完了銘柄数</th><th class="num">5%以上反発した銘柄数</th><th class="num">反発率</th><th class="num">平均最大上昇率</th></tr></thead><tbody>
 <tr><td>廃止・存続リスク</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
 <tr><td>決算・財務に悪材料</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
@@ -51,15 +51,14 @@ gtag('config', 'G-H7MF8HDYBN');
 <tr><td>判定なし</td><td class="num">15</td><td class="num">6</td><td class="num">40.0%</td><td class="num">+7.7%</td></tr>
 </tbody></table>
 <h2>チャート形状バッジ別</h2>
-<p>底値時点のチャート形状バッジで分類しています（判定の取得方法はリスクバッジ別と同様です）。</p>
+<p>底値時点のチャート形状バッジで分類しています（底時点の記録がない場合は、底値時点までの日足終値から同じ計算方法で再計算しています）。</p>
 <table><thead><tr><th>区分</th><th class="num">追跡完了銘柄数</th><th class="num">5%以上反発した銘柄数</th><th class="num">反発率</th><th class="num">平均最大上昇率</th></tr></thead><tbody>
 <tr><td>急落</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>下げ継続</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>下げ止まり</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>底打ち反発</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
+<tr><td>下げ継続</td><td class="num">8</td><td class="num">5</td><td class="num">62.5%</td><td class="num">+10.7%</td></tr>
+<tr><td>下げ止まり</td><td class="num">4</td><td class="num">0</td><td class="num">0.0%</td><td class="num">+3.6%</td></tr>
+<tr><td>底打ち反発</td><td class="num">1</td><td class="num">1</td><td class="num">100.0%</td><td class="num">+15.2%</td></tr>
 <tr><td>戻り基調</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>もみ合い</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>判定なし</td><td class="num">15</td><td class="num">6</td><td class="num">40.0%</td><td class="num">+7.7%</td></tr>
+<tr><td>もみ合い</td><td class="num">2</td><td class="num">0</td><td class="num">0.0%</td><td class="num">+0.0%</td></tr>
 </tbody></table>
 <h2>集計方法</h2>
 <ul>
