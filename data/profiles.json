@@ -493,5 +493,41 @@
   "employees": null,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "8013": {
+  "summary": "業種：衣料・履物（セクター：非耐久消費財）",
+  "source": "fallback",
+  "sector": "非耐久消費財",
+  "industry": "衣料・履物",
+  "employees": 164,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "2930": {
+  "summary": "株式会社北の達人コーポレーション（きたのたつじんコーポレーション）は、北海道札幌市に本社を置く通信販売会社。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "ネット小売",
+  "employees": 227,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7502": {
+  "summary": "業種：家電量販（セクター：小売）",
+  "source": "fallback",
+  "sector": "小売",
+  "industry": "家電量販",
+  "employees": 498,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "5132": {
+  "summary": "業種：ITサービス（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "ITサービス",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
