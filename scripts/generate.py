@@ -1257,6 +1257,17 @@ def compute_stats(history, stocks, daily_by_code, today):
                     risk = ab[0]
                 if shape is None:
                     shape = ab[1]
+        if risk is None and code in JPX_WATCHLIST:
+            # judge_risk は JPX_WATCHLIST を財務指標より優先して判定するため、
+            # ウォッチリスト銘柄のラベルは銘柄コードだけで決まる (底時点でも同じ)。
+            risk = "廃止・存続リスク"
+        if shape is None:
+            # 形状バッジは日足終値だけから決定的に計算されるため、底日までの
+            # 終値系列で judge_shape を再計算すれば底時点の判定を復元できる。
+            past = [x for x in series if x[0] <= bottom_e["date"]]
+            past_shape = judge_shape(past)
+            if past_shape:
+                shape = past_shape.get("label")
         if risk is None or shape is None:
             st = stocks_by_code.get(code)
             if st:
@@ -1369,7 +1380,7 @@ def write_stats_page(stats, report_date):
     risk_rows = _stats_group_rows(completed, "risk", RISK_ORDER, {v: v for v in RISK_ORDER})
     shape_rows = _stats_group_rows(completed, "shape", SHAPE_ORDER, {v: v for v in SHAPE_ORDER})
 
-    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-17")]
+    parts = [_page_head(title, desc, canonical, css_href="styles.css?v=20261207-18")]
     parts.append("<body>")
     parts.append('<header class="site-header">')
     parts.append("  <h1>RSIレポート</h1>")
@@ -1395,11 +1406,13 @@ def write_stats_page(stats, report_date):
     parts.append("<p>底値（掲載期間中の最安値の終値）の日のRSIで分類しています。</p>")
     parts.extend(_stats_table_html(band_rows))
     parts.append("<h2>リスクバッジ別</h2>")
-    parts.append("<p>底値時点のリスクバッジで分類しています（底値時点の判定を取得できない場合は"
-                 "最新の判定を用い、それもない場合は「判定なし」としています）。</p>")
+    parts.append("<p>底値時点のリスクバッジで分類しています（底時点の記録がない場合は日別アーカイブや"
+                 "JPXの監理銘柄リストで確認し、それもできない場合は最新の判定を用いています。"
+                 "それでも取得できない場合は「判定なし」としています）。</p>")
     parts.extend(_stats_table_html(risk_rows))
     parts.append("<h2>チャート形状バッジ別</h2>")
-    parts.append("<p>底値時点のチャート形状バッジで分類しています（判定の取得方法はリスクバッジ別と同様です）。</p>")
+    parts.append("<p>底値時点のチャート形状バッジで分類しています（底時点の記録がない場合は、"
+                 "底値時点までの日足終値から同じ計算方法で再計算しています）。</p>")
     parts.extend(_stats_table_html(shape_rows))
     parts.append("<h2>集計方法</h2>")
     parts.append("<ul>")
