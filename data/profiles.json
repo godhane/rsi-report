@@ -529,5 +529,41 @@
   "employees": null,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "7501": {
+  "summary": "株式会社ティムコ は、東京都墨田区にある日本の釣具・アウトドア用品メーカー。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "衣料・履物",
+  "employees": 71,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "248A": {
+  "summary": "業種：パッケージソフト（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 72,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7374": {
+  "summary": "株式会社コンフィデンス・インターワークス は、就職・転職情報の提供や求人ポータルサイトの運営、人材派遣、アウトソーシングなどを手掛けている日本の企業。",
+  "source": "wiki",
+  "sector": "商業サービス",
+  "industry": "人材サービス",
+  "employees": 1275,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9561": {
+  "summary": "株式会社グラッドキューブ は、大阪府大阪市に本社を置き、デジタルマーケティング、ウェブサイトの製作支援、およびスポーツのAI解析を手掛ける日本のIT企業である。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 106,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
