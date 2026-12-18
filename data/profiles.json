@@ -565,5 +565,23 @@
   "employees": 106,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "3134": {
+  "summary": "業種：ネット小売（セクター：小売）",
+  "source": "fallback",
+  "sector": "小売",
+  "industry": "ネット小売",
+  "employees": 368,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4925": {
+  "summary": "株式会社ハーバー研究所 は、東京都千代田区に本社を置く化粧品・医薬部外品・健康食品のメーカーである。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "日用品・パーソナルケア",
+  "employees": 523,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
