@@ -583,5 +583,41 @@
   "employees": 523,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "9878": {
+  "summary": "株式会社セキド は、東京都渋谷区に本社を置く小売業者である。",
+  "source": "wiki",
+  "sector": "小売",
+  "industry": "専門店",
+  "employees": 52,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4388": {
+  "summary": "株式会社エーアイ は、かつて存在した日本のコンピュータゲームソフト開発会社。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "ITサービス",
+  "employees": 114,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9407": {
+  "summary": "株式会社RKB毎日ホールディングス は、福岡県福岡市早良区に本社を置く日本の認定放送持株会社。",
+  "source": "wiki",
+  "sector": "消費者サービス",
+  "industry": "放送",
+  "employees": 701,
+  "exchange": "FSE",
+  "market": "福証"
+ },
+ "3597": {
+  "summary": "株式会社自重堂 は、ワークウェア、ユニフォーム、セーフティシューズ、医療・介護ウェア等を企画製造販売するアパレルメーカーである。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "衣料・履物",
+  "employees": 179,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
