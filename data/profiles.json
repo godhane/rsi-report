@@ -418,7 +418,7 @@
   "source": "wiki",
   "sector": "小売",
   "industry": "衣料品小売",
-  "employees": null,
+  "employees": 1602,
   "exchange": "TSE",
   "market": "東証"
  },
@@ -617,6 +617,33 @@
   "sector": "非耐久消費財",
   "industry": "衣料・履物",
   "employees": 179,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8107": {
+  "summary": "株式会社キムラタン は、兵庫県神戸市中央区に本社を置く、主にベビー服・子供服を中心に扱うアパレルメーカー、不動産事業者である。",
+  "source": "wiki",
+  "sector": "非耐久消費財",
+  "industry": "衣料・履物",
+  "employees": 34,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7110": {
+  "summary": "業種：ネット小売（セクター：小売）",
+  "source": "fallback",
+  "sector": "小売",
+  "industry": "ネット小売",
+  "employees": 103,
+  "exchange": "TSE",
+  "market": "東証グロース"
+ },
+ "2454": {
+  "summary": "株式会社オールアバウト は、東京都渋谷区に本社を置き、総合情報サイト「All About」などを運営する日本の企業。",
+  "source": "wiki",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 296,
   "exchange": "TSE",
   "market": "東証"
  }
