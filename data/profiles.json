@@ -646,5 +646,23 @@
   "employees": 296,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "1711": {
+  "summary": "株式会社SDSホールディングス は、東京都港区に本社を置く再生可能エネルギー事業を行う企業。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "電気製品",
+  "employees": 21,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "5075": {
+  "summary": "業種：建設・エンジニアリング（セクター：産業サービス）",
+  "source": "fallback",
+  "sector": "産業サービス",
+  "industry": "建設・エンジニアリング",
+  "employees": 49,
+  "exchange": "NAG",
+  "market": "名証"
  }
 }
