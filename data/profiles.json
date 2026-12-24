@@ -664,5 +664,23 @@
   "employees": 49,
   "exchange": "NAG",
   "market": "名証"
+ },
+ "4875": {
+  "summary": "業種：大手製薬（セクター：ヘルステクノロジー）",
+  "source": "fallback",
+  "sector": "ヘルステクノロジー",
+  "industry": "大手製薬",
+  "employees": 6,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "6577": {
+  "summary": "業種：その他消費者サービス（セクター：消費者サービス）",
+  "source": "fallback",
+  "sector": "消費者サービス",
+  "industry": "その他消費者サービス",
+  "employees": 19,
+  "exchange": "TSE",
+  "market": "東証グロース"
  }
 }
