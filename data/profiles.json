@@ -682,5 +682,41 @@
   "employees": 19,
   "exchange": "TSE",
   "market": "東証グロース"
+ },
+ "7813": {
+  "summary": "業種：医療・介護サービス（セクター：ヘルスケアサービス）",
+  "source": "fallback",
+  "sector": "ヘルスケアサービス",
+  "industry": "医療・介護サービス",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "335A": {
+  "summary": "業種：その他商業サービス（セクター：商業サービス）",
+  "source": "fallback",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "3067": {
+  "summary": "株式会社東京一番フーズ はとらふぐ料理店を運営する外食企業。",
+  "source": "wiki",
+  "sector": "消費者サービス",
+  "industry": "飲食店",
+  "employees": null,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "5194": {
+  "summary": "相模ゴム工業株式会社 は、神奈川県厚木市に本社を置く、コンドームの大手メーカーである。",
+  "source": "wiki",
+  "sector": "製造業",
+  "industry": "その他製造",
+  "employees": 737,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
