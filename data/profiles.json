@@ -697,7 +697,7 @@
   "source": "fallback",
   "sector": "商業サービス",
   "industry": "その他商業サービス",
-  "employees": null,
+  "employees": 53,
   "exchange": "TSE",
   "market": "東証"
  },
@@ -716,6 +716,33 @@
   "sector": "製造業",
   "industry": "その他製造",
   "employees": 737,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "9219": {
+  "summary": "業種：データ処理サービス（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "データ処理サービス",
+  "employees": 137,
+  "exchange": "TSE",
+  "market": "東証グロース"
+ },
+ "2796": {
+  "summary": "ファーマライズホールディングス株式会社 は、東京都中野区に本社を置く保険調剤薬局チェーン企業。",
+  "source": "wiki",
+  "sector": "ヘルステクノロジー",
+  "industry": "大手製薬",
+  "employees": 2031,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "8798": {
+  "summary": "株式会社アドバンスクリエイト は、大阪府大阪市中央区に本社を置く、保険代理店。",
+  "source": "wiki",
+  "sector": "金融",
+  "industry": "保険代理・サービス",
+  "employees": null,
   "exchange": "TSE",
   "market": "東証"
  }
