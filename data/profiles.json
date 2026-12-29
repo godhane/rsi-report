@@ -745,5 +745,23 @@
   "employees": null,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "2788": {
+  "summary": "アップルインターナショナル株式会社は、三重県四日市市に本社を置く中古車を輸出、買取、販売する企業である。",
+  "source": "wiki",
+  "sector": "流通サービス",
+  "industry": "卸売",
+  "employees": 83,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "4020": {
+  "summary": "業種：パッケージソフト（セクター：テクノロジーサービス）",
+  "source": "fallback",
+  "sector": "テクノロジーサービス",
+  "industry": "パッケージソフト",
+  "employees": 61,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
