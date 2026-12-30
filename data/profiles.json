@@ -763,5 +763,23 @@
   "employees": 61,
   "exchange": "TSE",
   "market": "東証"
+ },
+ "3196": {
+  "summary": "業種：飲食店（セクター：消費者サービス）",
+  "source": "fallback",
+  "sector": "消費者サービス",
+  "industry": "飲食店",
+  "employees": 1099,
+  "exchange": "TSE",
+  "market": "東証"
+ },
+ "7038": {
+  "summary": "業種：その他商業サービス（セクター：商業サービス）",
+  "source": "fallback",
+  "sector": "商業サービス",
+  "industry": "その他商業サービス",
+  "employees": 417,
+  "exchange": "TSE",
+  "market": "東証"
  }
 }
